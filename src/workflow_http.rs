@@ -67,7 +67,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::{DefaultBodyLimit, OriginalUri, Path as AxumPath, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::Response;
-use axum::routing::get;
+use axum::routing::{get, put};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tokio::fs;
@@ -76,12 +76,14 @@ use crate::base64_node::decode_base64_node;
 use crate::media::{RangeResolution, resolve_range, serve_media};
 use crate::model::{
     COMFY_WORKFLOWS_DIRECTORY, CreateWorkflowInput, Field, GenerationPatch, GenerationPhase,
-    GenerationResultItem, GenerationStatus, WorkflowPatch, js_string, js_trim, js_truthy,
+    GenerationResultItem, GenerationStatus, TagSearchResponse, TagSearchResult,
+    TagSearchResultItem, UpdateResultTagsResponse, WorkflowPatch, js_string, js_trim, js_truthy,
     result_mime_extension,
 };
 use crate::preferences::is_preference_profile;
-use crate::store::generation::is_result_asset_file_name;
+use crate::store::generation::{TagUpdateOutcome, is_result_asset_file_name};
 use crate::store::{ComfyStore, StoreError};
+use crate::tags::{TagError, parse_tags_body, parse_tags_query};
 
 // ---------------------------------------------------------------------------
 // Route strings (public so the composer can assert/log the same table).
@@ -98,6 +100,11 @@ pub const WORKFLOW_GENERATE_ID_ROUTE: &str = "/v1/comfy/workflows/{id}/generate/
 /// One result payload (`GET`).
 pub const WORKFLOW_RESULT_ROUTE: &str =
     "/v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}";
+/// One result item's tag set (`PUT`; Rust-only extension).
+pub const WORKFLOW_RESULT_TAGS_ROUTE: &str =
+    "/v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags";
+/// Global result search by tags (`GET`; Rust-only extension).
+pub const RESULT_SEARCH_ROUTE: &str = "/v1/comfy/results/search";
 /// One generation log trail (`GET`).
 pub const WORKFLOW_LOG_ROUTE: &str = "/v1/comfy/workflows/{id}/generate/{generate_id}/log";
 /// The static media mount (`GET` / `HEAD`), raw percent-encoded tail.
@@ -184,6 +191,22 @@ pub fn workflow_generation_routes(store: Arc<ComfyStore>) -> Router {
         .route(
             WORKFLOW_RESULT_ROUTE,
             get(handle_get_result)
+                .head(handler_not_found)
+                .fallback(handler_not_found),
+        )
+        .route(
+            WORKFLOW_RESULT_TAGS_ROUTE,
+            put(handle_put_result_tags)
+                .head(handler_not_found)
+                .fallback(handler_not_found),
+        )
+        // Global tag search. Registered here (the gateway-served generation
+        // group) so the standalone gateway, `workflow_router`/TestServer and
+        // the `typecrate-services` catch-all bridge all answer it without new
+        // route wiring; the 307 tier never sees it (exact-route only).
+        .route(
+            RESULT_SEARCH_ROUTE,
+            get(handle_search_results)
                 .head(handler_not_found)
                 .fallback(handler_not_found),
         )
@@ -773,6 +796,145 @@ pub async fn handle_get_result(
             response
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Tag handlers (Rust-only extensions: per-result tags + global tag search).
+// ---------------------------------------------------------------------------
+
+/// `PUT /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags`
+///
+/// Whole-set replacement of one result item's tags; `{"tags": []}` clears.
+/// Validation order is fixed: index syntax (400, the same
+/// `parse_result_index` the result route uses) -> body shape/normalization
+/// (400) -> store lookup, where a missing generation or out-of-range index is
+/// 404 and a non-terminal generation is 409.
+///
+/// The response echoes the NORMALIZED set (trimmed, deduped case-insensitively,
+/// first spelling/order preserved) that is now stored, so the caller does not
+/// need a re-GET to learn the canonical spelling.
+pub async fn handle_put_result_tags(
+    State(store): State<Arc<ComfyStore>>,
+    AxumPath((workflow_id, generate_id, index_parameter)): AxumPath<(String, String, String)>,
+    request: Request,
+) -> Response {
+    let Some(index) = parse_result_index(&index_parameter) else {
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            "index must be a non-negative integer",
+        );
+    };
+
+    let body = request_json_body(request).await;
+    let tags = match parse_tags_body(&body) {
+        Ok(tags) => tags,
+        Err(error) => return error_response(StatusCode::BAD_REQUEST, error.message()),
+    };
+
+    match store
+        .update_result_tags(&workflow_id, &generate_id, index, tags)
+        .await
+    {
+        Ok(TagUpdateOutcome::Updated(item)) => json_response(
+            StatusCode::OK,
+            json!(UpdateResultTagsResponse {
+                generation_id: generate_id,
+                result_index: index,
+                tags: item.tags,
+            }),
+        ),
+        Ok(TagUpdateOutcome::MissingGeneration) => error_response(
+            StatusCode::NOT_FOUND,
+            format!("Generation '{generate_id}' not found"),
+        ),
+        // Same copy as the result route's out-of-range answer, so a client can
+        // treat both as "that result does not exist".
+        Ok(TagUpdateOutcome::IndexOutOfRange { count }) => error_response(
+            StatusCode::NOT_FOUND,
+            format!(
+                "Result index {index} not found — generation '{generate_id}' has {count} result(s)"
+            ),
+        ),
+        // CONFLICT: the record will be rewritten by terminal persistence; a
+        // tag written now would be silently erased, so it is refused instead.
+        Ok(TagUpdateOutcome::NonTerminal { status }) => error_response(
+            StatusCode::CONFLICT,
+            format!(
+                "Generation '{generate_id}' is not finished (status: {}) — tags can only be edited on a terminal generation",
+                status.as_str()
+            ),
+        ),
+        Err(error) => invalid_id_response(&error).unwrap_or_else(internal_error_response),
+    }
+}
+
+/// `GET /v1/comfy/results/search?tags=portrait,night`
+///
+/// Global (all workflows) AND-search over stored IMAGE result items. The query
+/// is read from the raw query string with first-occurrence semantics (the same
+/// rule the workflow list's `q` follows): a repeated `tags` parameter is
+/// ignored after the first. Missing/blank/all-separator values are 400 - this
+/// endpoint exists to search tags, not to dump every result.
+///
+/// `result.url` is ALWAYS the canonical result-serving path
+/// (`GET .../result/{index}`), never the stored `file:`/`data:`/remote value:
+/// it is root-relative like the media mount, works directly as an `<img src>`
+/// (the result route 302s file-backed items to `/v1/comfy/media`, follows
+/// remote URLs and streams the legacy inline fallback), and it never leaks an
+/// internal filesystem path or a multi-megabyte base64 payload into the search
+/// JSON.
+pub async fn handle_search_results(
+    State(store): State<Arc<ComfyStore>>,
+    request: Request,
+) -> Response {
+    let Some(raw_tags) = query_parameter(request.uri(), "tags") else {
+        return error_response(StatusCode::BAD_REQUEST, TagError::MissingQuery.message());
+    };
+    let tags = match parse_tags_query(&raw_tags) {
+        Ok(tags) => tags,
+        Err(error) => return error_response(StatusCode::BAD_REQUEST, error.message()),
+    };
+
+    match store.search_results_by_tags(&tags).await {
+        Ok(matches) => {
+            let results = matches
+                .into_iter()
+                .map(|matched| TagSearchResult {
+                    workflow_id: matched.workflow_id.clone(),
+                    generation_id: matched.generation_id.clone(),
+                    result_index: matched.result_index,
+                    title: matched.title,
+                    created_date: matched.created_date,
+                    result: TagSearchResultItem {
+                        kind: matched.result.kind,
+                        url: result_serving_path(
+                            &matched.workflow_id,
+                            &matched.generation_id,
+                            matched.result_index,
+                        ),
+                        mime_type: matched.result.mime_type,
+                        size: matched.result.size,
+                        node_id: matched.result.node_id,
+                        tags: matched.result.tags,
+                    },
+                })
+                .collect();
+            json_response(StatusCode::OK, json!(TagSearchResponse { results }))
+        }
+        Err(error) => invalid_id_response(&error).unwrap_or_else(internal_error_response),
+    }
+}
+
+/// Root-relative URL that serves one result item, encoded exactly like the
+/// result route's redirect `Location` (percent-encoded path segments, `/`
+/// separators literal). Used by the tag search so every match has a stable,
+/// servable `url` regardless of the stored url shape.
+fn result_serving_path(workflow_id: &str, generation_id: &str, index: usize) -> String {
+    format!(
+        "/v1/comfy/workflows/{}/generate/{}/result/{index}",
+        encode_uri_component(workflow_id),
+        encode_uri_component(generation_id)
+    )
 }
 
 // ---------------------------------------------------------------------------

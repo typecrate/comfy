@@ -483,6 +483,7 @@ fn preview_extraction_matches_the_origin() {
             mime_type: "image/png".to_string(),
             size: payload.len() as u64,
             node_id: "3".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         }
     );
@@ -689,6 +690,7 @@ fn chunked_capture_equals_legacy_capture() {
             mime_type: "video/mp4".to_string(),
             size: 5,
             node_id: String::new(),
+            tags: Vec::new(),
             extra: Map::new(),
         }
     );
@@ -976,6 +978,7 @@ async fn tracker_ignores_hostile_chunk_headers_and_still_completes_a_valid_trans
             mime_type: "image/png".to_string(),
             size: 5,
             node_id: String::new(),
+            tags: Vec::new(),
             extra: Map::new(),
         }]
     );
@@ -1194,6 +1197,7 @@ async fn success_captures_preview_and_native_output_with_exact_json_and_logs() {
                 mime_type: "image/png".to_string(),
                 size: preview_bytes.len() as u64,
                 node_id: "3".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
             GenerationResultItem {
@@ -1202,6 +1206,7 @@ async fn success_captures_preview_and_native_output_with_exact_json_and_logs() {
                 mime_type: "image/png".to_string(),
                 size: view_bytes.len() as u64,
                 node_id: "9".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
         ]
@@ -1613,6 +1618,7 @@ async fn mixed_complete_chunked_and_preview_results_keep_capture_order() {
                 mime_type: "video/mp4".to_string(),
                 size: complete_payload.len() as u64,
                 node_id: String::new(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
             GenerationResultItem {
@@ -1621,6 +1627,7 @@ async fn mixed_complete_chunked_and_preview_results_keep_capture_order() {
                 mime_type: "video/webm".to_string(),
                 size: 5,
                 node_id: String::new(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
             GenerationResultItem {
@@ -1629,6 +1636,7 @@ async fn mixed_complete_chunked_and_preview_results_keep_capture_order() {
                 mime_type: "image/png".to_string(),
                 size: preview_bytes.len() as u64,
                 node_id: "5".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
         ]
@@ -1708,6 +1716,7 @@ async fn native_image_video_and_audio_outputs_download_in_output_order() {
                 mime_type: "image/webp".to_string(),
                 size: still.len() as u64,
                 node_id: "7".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
             GenerationResultItem {
@@ -1716,6 +1725,7 @@ async fn native_image_video_and_audio_outputs_download_in_output_order() {
                 mime_type: "video/mp4".to_string(),
                 size: clip.len() as u64,
                 node_id: "7".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
             GenerationResultItem {
@@ -1724,6 +1734,7 @@ async fn native_image_video_and_audio_outputs_download_in_output_order() {
                 mime_type: "audio/mpeg".to_string(),
                 size: tone.len() as u64,
                 node_id: "7".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             },
         ]

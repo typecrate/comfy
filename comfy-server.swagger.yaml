@@ -27,7 +27,13 @@
 #   packages/underload/service/src/server/start.ts      - gateway/worker port split
 #
 # Rust-only addition (no TypeScript origin): per-chatbox chat history under
-#   /v1/comfy/workflows/{id}/chat/{chatboxKey} (src/chat_http.rs, src/store/chat.rs).
+#   /v1/comfy/workflows/{id}/chat/{chatboxKey} (src/chat_http.rs, src/store/chat.rs),
+#   per-image result tags
+#   (PUT /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags,
+#   src/tags.rs, src/store/generation.rs) and the global tag search
+#   (GET /v1/comfy/results/search, src/workflow_http.rs). The generation
+#   fallback id also uses a short LOCAL DDHHMMSS stamp instead of the origin's
+#   YYYYMMDD-HHMMSS; workflow ids are unchanged.
 # ---------------------------------------------------------------------------
 openapi: 3.0.3
 info:
@@ -85,6 +91,22 @@ info:
     "revision", so no separate revision resource exists. This is a Rust-only
     addition - the TypeScript origin kept no chat history.
 
+    TAGS. Each generated image carries an optional `tags` array stored inline in
+    its generation json (`result[i].tags`), so tags are durable with the record
+    and need no sidecar file; a legacy record without tags reads as untagged and
+    needs no migration. `PUT .../result/{index}/tags` replaces one image's whole
+    tag set (`[]` clears) on a TERMINAL generation only (`pending`/`processing`
+    answer `409`, because terminal persistence replaces the result array).
+    Tags are trimmed, empty-after-trim entries dropped, case-insensitive
+    duplicates removed (first spelling kept), capped at 16 unique tags of 64
+    Unicode scalar characters, and must not contain control characters or
+    COMMAS - the comma is the search/UI separator, so a stored comma could never
+    be searched. `GET /v1/comfy/results/search?tags=a,b` is the global consumer:
+    it searches EVERY workflow for image result items that carry ALL requested
+    tags (one item must hold every tag; case-insensitive), newest generation
+    first, and carries a root-relative result URL. This is a Rust-only addition
+    - the TypeScript origin had no tagging system.
+
     ERROR SHAPE. Every JSON error is `{ "error": string }`. Validation errors
     may add `available_gpus` (unknown/missing GPU), `allowed_placements`
     (invalid placement), or `attempts` (every spawner tried for a 503).
@@ -104,6 +126,10 @@ tags:
     description: >-
       Generation snapshots, their list/get/update/delete surface, the run
       progress polled by clients, and the .log debugging trail.
+  - name: Tags
+    description: >-
+      Per-image tags on generation results and the global tag search across
+      every workflow. Rust-only extension.
   - name: Cloud
     description: >-
       Cloud pod management — spawn pods (each gets one persistent server-held
@@ -447,10 +473,11 @@ paths:
         Without a body prompt, the workflow's stored `workflow.json` is
         snapshotted instead. The optional body `name` becomes the generation
         id (the json/log file base name) after sanitization; when omitted, a
-        timestamped default (`YYYYMMDD-HHMMSS`) is used. Collisions get a
-        `-01`, `-02`, ... suffix. This endpoint is the snapshot-only primitive:
-        it does not mark the record as a server-owned run, so reconciliation
-        never touches it.
+        timestamped default (`DDHHMMSS` — the LOCAL day-hour-minute-second
+        stamp; the dashboard run labels are `<prefix>_<DDHHMMSS>`) is used.
+        Collisions get a `-01`, `-02`, ... suffix. This endpoint is the
+        snapshot-only primitive: it does not mark the record as a server-owned
+        run, so reconciliation never touches it.
       tags: [Generations]
       parameters:
         - $ref: '#/components/parameters/WorkflowId'
@@ -479,7 +506,7 @@ paths:
                 editor_snapshot:
                   summary: Snapshot the caller's edited workflow json
                   value:
-                    name: SDXL Poster_20260731-143022
+                    name: SDXL Poster_143022
                     prompt:
                       version: 1
                       nodes: []
@@ -545,7 +572,7 @@ paths:
               edited_document:
                 summary: Run the caller's live edited document
                 value:
-                  name: SDXL Poster_20260731-143022
+                  name: SDXL Poster_143022
                   profile: default
                   placement: auto
                   gpu: '4090'
@@ -556,7 +583,7 @@ paths:
               rerun_generation:
                 summary: Re-run an existing generation's stored prompt
                 value:
-                  sourceGenerationId: '20260729-101545'
+                  sourceGenerationId: '29101545'
                   placement: reuse
               adopt_pod:
                 summary: Run on an explicit pod
@@ -778,7 +805,7 @@ paths:
             Content-Disposition:
               schema:
                 type: string
-                example: inline; filename="20260728-153045-0.png"
+                example: inline; filename="28153045-0.png"
             Access-Control-Allow-Origin:
               schema:
                 type: string
@@ -906,6 +933,143 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags:
+    put:
+      operationId: updateResultTags
+      summary: Replace one result item's tags
+      description: >-
+        Replaces the WHOLE tag set of one result item (image tagging) and
+        echoes the normalized set that is now stored. `{"tags": []}` clears the
+        item. Tags live inside the generation json (`result[index].tags`), so
+        the write is atomic with every other generation write and survives a
+        restart; no migration is needed for records that never had tags.
+
+        NORMALIZATION: each tag is trimmed; empty-after-trim entries are
+        DROPPED (an all-empty list therefore clears); duplicates are removed
+        CASE-INSENSITIVELY keeping the first spelling and order
+        (`["Portrait","portrait"]` stores exactly `["Portrait"]`). Bounds: at
+        most 16 unique tags, each at most 64 Unicode scalar characters, and no
+        control characters (NUL included) and no COMMAS - the comma is the
+        search-query and dashboard-input separator, so a stored comma could
+        never be searched and is rejected with 400. Unknown top-level body
+        members are ignored, consistent with this server's other PUT/PATCH
+        handlers; the body must otherwise be an object whose `tags` member is a
+        string array.
+
+        TERMINAL-ONLY: the tracker's terminal persistence replaces the whole
+        result array, so a tag written while the generation is
+        `pending`/`processing` could be silently erased. Such records answer
+        `409`; edit tags once the generation is `completed` or `failed`.
+
+        ORDER: the result index is parsed exactly like
+        `GET .../result/{index}` (400 for a non-integer), then the body (400),
+        then the record is looked up (404 for an unknown workflow/generation/
+        index).
+      tags: [Tags]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+        - name: index
+          in: path
+          required: true
+          description: Zero-based position of the result within the generation's `result` array.
+          schema:
+            type: integer
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateResultTagsRequest'
+      responses:
+        '200':
+          description: Tags replaced; the response carries the normalized stored set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateResultTagsResponse'
+        '400':
+          description: >-
+            Invalid index syntax, or a body that is not an object with a tags
+            string array, or a tag that violates the bounds/control-character
+            rules.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found, or result index out of range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            The generation is not terminal (`pending`/`processing`); tags can
+            only be edited after the run finishes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/results/search:
+    get:
+      operationId: searchResultsByTags
+      summary: Search every workflow's result images by tags
+      description: >-
+        Global (all workflows) tag search over stored IMAGE result items. The
+        `tags` query value is comma-separated; each element is trimmed and
+        empty elements are dropped. Matching is case-insensitive (storage keeps
+        the caller's spelling). AND semantics: a single result item must contain
+        EVERY requested tag — tags on sibling results never combine to make a
+        generation match. Video/audio results are never returned (the feature is
+        image tagging). Both terminal and non-terminal generations are
+        searchable; only tag MUTATION is terminal-only.
+
+        A missing, blank or separator-only query is `400`: this endpoint is
+        explicitly a tag search, never an unbounded result dump. The same
+        bounds as the mutation route apply (at most 16 tags, at most 64
+        characters each, no control characters). A repeated `tags` parameter
+        follows this server's first-occurrence query convention (the value
+        after the first is ignored), exactly like `GET /v1/comfy/workflows?q=`.
+
+        ORDER: `createdDate` descending, then `workflowId`, `generationId` and
+        `resultIndex` ascending, so the answer is deterministic.
+
+        Each match's `result.url` is ALWAYS the root-relative result-serving
+        path (`/v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}`),
+        never the stored `file:`/`data:`/remote value: usable directly as an
+        `<img src>` (that route 302s file-backed items to the `/v1/comfy/media`
+        mount, follows remote urls, and streams legacy inline payloads), and it
+        never exposes an internal filesystem path or a heavy base64 payload.
+      tags: [Tags]
+      parameters:
+        - name: tags
+          in: query
+          required: true
+          description: >-
+            Comma-separated tags; a result must carry all of them. Example:
+            `tags=portrait,night`.
+          schema:
+            type: string
+            example: portrait,night
+      responses:
+        '200':
+          description: Matching result items across every workflow.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagSearchResponse'
+        '400':
+          description: >-
+            Missing/blank tags query, or an invalid tag (too many, too long, or
+            containing control characters).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   # ── Cloud ──────────────────────────────────────────────────────────
 
   /v1/comfy/cloud:
@@ -947,14 +1111,14 @@ paths:
                         number: 1
                         status: running
                         workflow_id: '20260729-101530'
-                        generation_id: '20260729-101545'
+                        generation_id: '29101545'
                         queuedAt: '2026-08-05T10:15:31.000Z'
                         startedAt: '2026-08-05T10:15:33.000Z'
                       - prompt_id: a1b2c3d4-5678-9abc-def0-1234567890ab
                         number: 2
                         status: queued
                         workflow_id: '20260729-101530'
-                        generation_id: '20260729-101620'
+                        generation_id: '29101620'
                         queuedAt: '2026-08-05T10:16:21.000Z'
                         startedAt: null
                     connectedAt: '2026-08-05T10:15:30.000Z'
@@ -1173,10 +1337,10 @@ paths:
                         steps: 20
                         model: ['4', 0]
                   workflow_id: '20260729-101530'
-                  generation_id: '20260729-101545'
+                  generation_id: '29101545'
                   extra_data:
                     workflow_id: '20260729-101530'
-                    generation_id: '20260729-101545'
+                    generation_id: '29101545'
       responses:
         '202':
           description: >-
@@ -1464,7 +1628,11 @@ components:
       name: generate_id
       in: path
       required: true
-      description: Generation id (the json/log file base name).
+      description: >-
+        Generation id (the json/log file base name). An explicit sanitized
+        `name`, or the fallback `<prefix>_<DDHHMMSS>` where `DDHHMMSS` is the
+        LOCAL day-hour-minute-second stamp (e.g. `Default_06123456`) with
+        `-01`/`-02` collision suffixes.
       schema:
         type: string
     ChatboxKey:
@@ -1725,7 +1893,7 @@ components:
             Optional existing generation id. Its stored prompt is used
             VERBATIM (already preference-resolved) — rerun/retry semantics.
             Takes precedence over `prompt` and must belong to this workflow.
-          example: '20260729-101545'
+          example: '29101545'
         name:
           type: string
           description: >-
@@ -1734,15 +1902,16 @@ components:
             id base (no timestamp appended) and takes precedence over
             `namePrefix`. When omitted or blank, the server uses `namePrefix`
             if supplied, otherwise defaults to
-            "<workflow name>_<YYYYMMDD-HHMMSS>", falling back to the bare
-            timestamp when the workflow has no usable name.
+            "<workflow name>_<DDHHMMSS>", falling back to the bare timestamp
+            when the workflow has no usable name.
         namePrefix:
           type: string
           description: >-
             Optional generation-id prefix used only when `name` is omitted or
-            blank. The id becomes "<sanitized namePrefix>_<YYYYMMDD-HHMMSS>"
-            with the same sanitizer and collision suffix rules as every
-            generation id. The dashboard sends "Default" for the Result
+            blank. The id becomes "<sanitized namePrefix>_<DDHHMMSS>" with the
+            same sanitizer and collision suffix rules as every generation id.
+            `DDHHMMSS` is the LOCAL day-hour-minute-second stamp (e.g.
+            `Default_06123456`). The dashboard sends "Default" for the Result
             Viewer's Default option and the selected input workflow's name when
             a run is passed into another workflow. A prefix that sanitizes to
             nothing (e.g. "...") falls back to the bare timestamp.
@@ -1839,7 +2008,7 @@ components:
       properties:
         id:
           type: string
-          example: '20260728-153045'
+          example: '28153045'
         title:
           type: string
           description: >-
@@ -1921,7 +2090,7 @@ components:
       properties:
         id:
           type: string
-          example: '20260728-153045'
+          example: '28153045'
         title:
           type: string
           description: >-
@@ -2069,6 +2238,21 @@ components:
         nodeId:
           type: string
           description: The workflow node that produced this result.
+        tags:
+          type: array
+          description: >-
+            User-assigned tags for this result (image tagging; Rust-only
+            extension). Omitted entirely when empty, so historical untagged
+            records keep their exact stored/wire shape. Strings are trimmed,
+            deduped case-insensitively (first spelling kept) and bounded on
+            write; commas and control characters are rejected because tags are
+            comma-separated in the search query/UI. Comparisons (search,
+            dedupe) are case-insensitive while storage/display preserve the
+            caller's casing.
+          maxItems: 16
+          items:
+            type: string
+            maxLength: 64
 
     GenerationResultMeta:
       type: object
@@ -2090,6 +2274,130 @@ components:
         nodeId:
           type: string
           description: The workflow node that produced this result.
+        tags:
+          type: array
+          description: >-
+            Tags projected from the full result item's `tags`; omitted when
+            empty so untagged summaries stay byte-identical.
+          maxItems: 16
+          items:
+            type: string
+            maxLength: 64
+
+    UpdateResultTagsRequest:
+      type: object
+      description: >-
+        Whole-set replacement payload for one result item's tags. Unknown
+        members are ignored. `{"tags": []}` clears the item.
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          description: >-
+            The complete new tag set. Trimmed, empty-after-trim entries dropped,
+            case-insensitive duplicates removed keeping the first spelling and
+            order. At most 16 unique tags of at most 64 Unicode scalar
+            characters each; control characters and commas (the search/UI
+            separator) are rejected (400).
+          maxItems: 16
+          items:
+            type: string
+            maxLength: 64
+          example: ['Portrait', 'night']
+
+    UpdateResultTagsResponse:
+      type: object
+      description: >-
+        The normalized tag set now stored on the item (trimmed, deduped
+        case-insensitively, first spelling/order kept), so the caller does not
+        need a re-GET to learn the canonical spelling.
+      required: [generationId, resultIndex, tags]
+      properties:
+        generationId:
+          type: string
+        resultIndex:
+          type: integer
+          description: Zero-based position of the updated result item.
+        tags:
+          type: array
+          items:
+            type: string
+          example: ['Portrait', 'night']
+
+    TagSearchResponse:
+      type: object
+      description: >-
+        Global tag-search answer: matching result items across every workflow,
+        ordered by `createdDate` descending, then `workflowId`, `generationId`
+        and `resultIndex` ascending.
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagSearchResult'
+
+    TagSearchResult:
+      type: object
+      description: One result item that carries every requested tag.
+      required: [workflowId, generationId, resultIndex, createdDate, result]
+      properties:
+        workflowId:
+          type: string
+          description: Workflow folder id owning the generation.
+        generationId:
+          type: string
+          description: Generation record id.
+        resultIndex:
+          type: integer
+          description: Zero-based position of the matched item in `result`.
+        title:
+          type: string
+          description: >-
+            Display title of the generation; omitted when unset (same rule as
+            `GenerationSummary.title`).
+        createdDate:
+          type: string
+          format: date-time
+          description: The generation's creation timestamp (ordering key).
+        result:
+          $ref: '#/components/schemas/TagSearchResultItem'
+
+    TagSearchResultItem:
+      type: object
+      description: >-
+        The matched result item's typed fields. `url` is ALWAYS the root-relative
+        result-serving path (`/v1/comfy/workflows/{id}/generate/
+        {generate_id}/result/{index}`), never the stored `file:`/`data:`/remote
+        value and never an internal filesystem path: usable directly as an
+        `<img src>` (the result route redirects/streams exactly like
+        `GET .../result/{index}`) without embedding a heavy inline payload.
+      required: [type, url, mimeType, size, nodeId, tags]
+      properties:
+        type:
+          type: string
+          enum: [image]
+          description: Always `image` (the search is image-only).
+        url:
+          type: string
+          example: /v1/comfy/workflows/20260806-123456/generate/06123456/result/0
+        mimeType:
+          type: string
+          example: image/png
+        size:
+          type: integer
+          description: Size in bytes.
+        nodeId:
+          type: string
+          description: The workflow node that produced this result.
+        tags:
+          type: array
+          description: The tags stored on the matched item (non-empty).
+          maxItems: 16
+          items:
+            type: string
+            maxLength: 64
+          example: ['portrait', 'night']
 
     GenerationLogResponse:
       type: object
@@ -2491,7 +2799,7 @@ components:
           description: >-
             Generation entry id to update while processing (server-side
             processing mode only).
-          example: '20260729-101530'
+          example: '29101530'
 
     CloudPromptAcceptedResponse:
       type: object

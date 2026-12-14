@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 const WORKFLOW_ID: &str = "20260806-123456";
 /// The pinned run-generation id: `<sanitized workflow name>_<timestamp>` for a
 /// run without an explicit name (T11's pre-uplift dashboard shape).
-const RUN_GENERATION_ID: &str = "Composition_flow_20260806-123456";
+const RUN_GENERATION_ID: &str = "Composition_flow_06123456";
 
 /// Gateway 307 -> workflows worker for the collection route; item / media /
 /// preference routes stay local; cloud hops to the cloud worker; `/run` exists
@@ -650,6 +650,119 @@ async fn dashboard_flow_through_the_gateway_end_to_end() {
         empty.json::<Value>().await.unwrap(),
         json!({ "workflows": [] })
     );
+
+    server.stop().await;
+}
+
+/// The Rust-only tag routes in the PRODUCTION composition: the gateway (9000,
+/// `workflow_gateway_routes` + `/run` + the 307 tier) answers the per-result tag
+/// PUT and the global tag search, while the workflows collection worker (9350)
+/// does not own the root search route.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tag_routes_are_served_by_the_gateway_listener() {
+    let server = RunningServer::start("tags-wiring").await;
+    let client = no_redirect_client();
+    let gateway = |path: String| server.url(server.gateway, &path);
+
+    // Seed one completed generation directly under the runtime's shared data
+    // root (the same store every listener uses), with an untagged image.
+    let workflow_dir = server
+        .store()
+        .data_root()
+        .join("comfy-workflows")
+        .join(WORKFLOW_ID);
+    std::fs::create_dir_all(workflow_dir.join("generation")).unwrap();
+    std::fs::write(
+        workflow_dir.join("workflow.json"),
+        serde_json::to_vec_pretty(&document()).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        workflow_dir.join("meta.json"),
+        serde_json::to_vec_pretty(&workflow_meta("Tag wiring", "tag routes", WORKFLOW_ID)).unwrap(),
+    )
+    .unwrap();
+    let generation = json!({
+        "id": "06123456",
+        "status": "completed",
+        "createdDate": fixed_iso(),
+        "completedDate": fixed_iso(),
+        "generatedTime": "0.1s",
+        "error": null,
+        "prompt": document(),
+        "result": [
+            {"type":"image","url":"file:0.png","mimeType":"image/png","size":3,"nodeId":"1"}
+        ]
+    });
+    std::fs::write(
+        workflow_dir.join("generation/06123456.json"),
+        serde_json::to_vec_pretty(&generation).unwrap(),
+    )
+    .unwrap();
+
+    // Untagged: the global search answers an empty exact body.
+    let empty = client
+        .get(gateway(
+            "/v1/comfy/results/search?tags=portrait".to_string(),
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(empty.status().as_u16(), 200);
+    assert_eq!(
+        empty.json::<Value>().await.unwrap(),
+        json!({ "results": [] })
+    );
+
+    // Tag the image through the gateway.
+    let put = client
+        .put(gateway(format!(
+            "/v1/comfy/workflows/{WORKFLOW_ID}/generate/06123456/result/0/tags"
+        )))
+        .json(&json!({ "tags": ["Portrait"] }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(put.status().as_u16(), 200);
+    assert_eq!(
+        put.json::<Value>().await.unwrap(),
+        json!({"generationId": "06123456", "resultIndex": 0, "tags": ["Portrait"]})
+    );
+
+    // The search now finds the image with a root-relative result url.
+    let found = client
+        .get(gateway(
+            "/v1/comfy/results/search?tags=portrait".to_string(),
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(found.status().as_u16(), 200);
+    assert_eq!(
+        found.json::<Value>().await.unwrap(),
+        json!({"results": [{
+            "workflowId": WORKFLOW_ID,
+            "generationId": "06123456",
+            "resultIndex": 0,
+            "createdDate": fixed_iso(),
+            "result": {
+                "type": "image",
+                "url": format!("/v1/comfy/workflows/{WORKFLOW_ID}/generate/06123456/result/0"),
+                "mimeType": "image/png",
+                "size": 3,
+                "nodeId": "1",
+                "tags": ["Portrait"]
+            }
+        }]})
+    );
+
+    // The collection worker only owns GET/POST /v1/comfy/workflows.
+    let worker = client
+        .get(server.url(server.workflows, "/v1/comfy/results/search?tags=portrait"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(worker.status().as_u16(), 404);
 
     server.stop().await;
 }

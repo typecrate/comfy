@@ -14,9 +14,13 @@ port. The canonical API artifact `comfy-server.swagger.yaml` tracks the one in
 operation, route, payload and schema matches except the listener-port prose
 (9000/9300/9350) and the Rust-only extensions that the legacy TypeScript origin
 neither serves nor documents: the workflow chat route
-(`/v1/comfy/workflows/{id}/chat/{chatboxKey}`), the generation `title` field and
-the `/run` request `namePrefix` field (see `knowledge.md`, "Deliberate
-deviations"). The dashboard targets this gateway on 9000.
+(`/v1/comfy/workflows/{id}/chat/{chatboxKey}`), per-image result tags
+(`PUT .../result/{index}/tags`) with the global tag search
+(`GET /v1/comfy/results/search?tags=a,b`), the generation `title` field, the
+`/run` request `namePrefix` field, and the short LOCAL `DDHHMMSS` generation
+fallback stamp (workflow folder ids keep `YYYYMMDD-HHMMSS`). See
+`knowledge.md`, "Deliberate deviations". The dashboard targets this gateway on
+9000.
 
 `packages/typecrate/comfy/endpoint/comfy/comfy-route.rs` is the same server's
 discovered bridge into `typecrate-services`: the services process mounts the three
@@ -74,19 +78,20 @@ Defaults:
 
 ```
 Cargo.toml                    standalone Cargo workspace (no root-workspace member)
-comfy-server.swagger.yaml     canonical artifact minus port prose (9000/9300/9350) and the Rust-only chat/title/namePrefix additions
+comfy-server.swagger.yaml     canonical artifact minus port prose (9000/9300/9350) and the Rust-only chat/tags/title/namePrefix/short-stamp additions
 src/lib.rs                    crate root: modules + version handshake
 src/config.rs                 data root, gateway/worker ports, spawner vault slice
 src/model.rs                  JSON contract (workflow meta/document, generation records)
-src/time.rs                   UTC ISO-millis timestamps + LOCAL YYYYMMDD-HHMMSS ids
+src/time.rs                   UTC ISO-millis timestamps + LOCAL workflow YYYYMMDD-HHMMSS / generation DDHHMMSS ids
+src/tags.rs                   per-result tag normalization/validation (Rust-only capture/search rules)
 src/store/mod.rs              ComfyStore, path safety, per-file locks, atomic writes
 src/store/workflow.rs         workflow CRUD, search, metadata extraction
-src/store/generation.rs       generation CRUD, assets, migration, logs, reconciliation
+src/store/generation.rs       generation CRUD, tags, tag search, assets, migration, logs, reconciliation
 src/preferences.rs            {{preference}} profile reads + resolver
 src/active_runs.rs            process-local active-run registry
 src/prompt/**                 workflow -> ComfyUI API-prompt assembly
 src/media.rs                  static media mount with byte ranges
-src/workflow_http.rs          workflow/generation/result/media/preference routes
+src/workflow_http.rs          workflow/generation/result/media/preference routes + tag routes
 src/cloud/**                  pod registry, websocket demux, spawner, submission
 src/cloud_http.rs             cloud worker routes
 src/run.rs                    run orchestrator (validation, placement, tracking)
@@ -105,7 +110,7 @@ Storage layout (unchanged, and load-bearing for the dashboard + media mount):
 <database-root>/comfy-workflows/<workflowId>/
   workflow.json                     ComfyUI document (lossless)
   meta.json                         dashboard metadata
-  generation/<generateId>.json      generation record
+  generation/<generateId>.json      generation record (per-result `tags` ride inline)
   generation/<generateId>.log       timestamped event trail
   generation/<generateId>/<i>.<ext> result media payloads (`file:` urls)
 <database-root>/preferences/variables/<profile>.json

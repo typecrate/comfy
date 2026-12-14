@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use typecrate_comfy::active_runs::SERVER_RESTARTED_RUN_ERROR;
 
 use http_support::{
-    TestServer, default_iso, default_stamp, expect_error, expect_json, pinned_clock, read_json,
-    seed_generation, seed_workflow, workflow_meta, write_json, write_text,
+    TestServer, default_generation_stamp, default_iso, default_stamp, expect_error, expect_json,
+    pinned_clock, read_json, seed_generation, seed_workflow, workflow_meta, write_json, write_text,
 };
 
 const WORKFLOWS: &str = "/v1/comfy/workflows";
@@ -294,7 +294,7 @@ async fn create_generation_prompt_fallback_names_and_collisions() {
     let (_, clock) = pinned_clock();
     let server = TestServer::start("generation-create", clock).await;
     let iso = default_iso();
-    let stamp = default_stamp();
+    let stamp = default_generation_stamp();
 
     let stored_document = json!({"nodes": [{"id": 9}], "extra": {"inputFields": ["9:x"]}});
     seed_workflow(

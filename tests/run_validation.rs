@@ -476,12 +476,9 @@ async fn unnamed_runs_use_the_workflow_display_name_plus_local_timestamp() {
         .await
         .expect("valid run");
 
-    // `Orchestrator workflow` sanitizes to `Orchestrator_workflow`; the stamp
-    // is the LOCAL 20260806-123456 of the pinned clock.
-    assert_eq!(
-        created.generation.id,
-        "Orchestrator_workflow_20260806-123456"
-    );
+    // `Orchestrator workflow` sanitizes to `Orchestrator_workflow`; the short
+    // generation stamp is the LOCAL 06123456 of the pinned clock.
+    assert_eq!(created.generation.id, "Orchestrator_workflow_06123456");
 
     // A workflow whose meta.json has no usable name falls back to the bare
     // timestamp.
@@ -490,17 +487,14 @@ async fn unnamed_runs_use_the_workflow_display_name_plus_local_timestamp() {
         .start_run("wf-nameless", &json!({ "prompt": document() }))
         .await
         .expect("valid run");
-    assert_eq!(bare.generation.id, "20260806-123456");
+    assert_eq!(bare.generation.id, "06123456");
 
     // A blank explicit name is "no name" and keeps the server naming.
     let blank = service
         .start_run(WORKFLOW_ID, &json!({ "prompt": document(), "name": "   " }))
         .await
         .expect("valid run");
-    assert_eq!(
-        blank.generation.id,
-        "Orchestrator_workflow_20260806-123456-01"
-    );
+    assert_eq!(blank.generation.id, "Orchestrator_workflow_06123456-01");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -520,7 +514,7 @@ async fn request_name_prefix_sets_the_generation_id_base() {
         )
         .await
         .expect("default-prefixed run");
-    assert_eq!(default_run.generation.id, "Default_20260806-123456");
+    assert_eq!(default_run.generation.id, "Default_06123456");
 
     // A run passed into another/SELECTED workflow sends that workflow's name;
     // the existing sanitizer turns the space into '_' and keeps the stamp.
@@ -531,7 +525,7 @@ async fn request_name_prefix_sets_the_generation_id_base() {
         )
         .await
         .expect("selected-workflow-prefixed run");
-    assert_eq!(selected.generation.id, "SDXL_Poster_20260806-123456");
+    assert_eq!(selected.generation.id, "SDXL_Poster_06123456");
 
     // An explicit `name` is the COMPLETE id base and outranks `namePrefix`:
     // no timestamp is appended and the prefix is ignored.
@@ -557,7 +551,7 @@ async fn request_name_prefix_sets_the_generation_id_base() {
         )
         .await
         .expect("blank-prefix run");
-    assert_eq!(blank.generation.id, "Orchestrator_workflow_20260806-123456");
+    assert_eq!(blank.generation.id, "Orchestrator_workflow_06123456");
 
     let non_string = service
         .start_run(
@@ -568,13 +562,13 @@ async fn request_name_prefix_sets_the_generation_id_base() {
         .expect("non-string-prefix run");
     assert_eq!(
         non_string.generation.id,
-        "Orchestrator_workflow_20260806-123456-01"
+        "Orchestrator_workflow_06123456-01"
     );
 
     // The 202 entry is the durable record: the prefixed id is the stored id.
     assert_eq!(
-        read_generation(&fixture.root, WORKFLOW_ID, "Default_20260806-123456"),
-        run_record("Default_20260806-123456", &document())
+        read_generation(&fixture.root, WORKFLOW_ID, "Default_06123456"),
+        run_record("Default_06123456", &document())
     );
 }
 
@@ -616,10 +610,7 @@ async fn explicit_names_are_sanitized_and_collision_suffixed() {
         .start_run(WORKFLOW_ID, &json!({ "prompt": document(), "name": 5 }))
         .await
         .expect("non-string name");
-    assert_eq!(
-        non_string.generation.id,
-        "Orchestrator_workflow_20260806-123456"
-    );
+    assert_eq!(non_string.generation.id, "Orchestrator_workflow_06123456");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

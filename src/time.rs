@@ -3,16 +3,19 @@
 //!
 //! TypeScript origin: `new Date()` / `Date.prototype.toISOString()` and the
 //! LOCAL `YYYYMMDD-HHMMSS` id shape in `workflow-create.ts:13-22` and
-//! `generation-store.ts:184-193`.
+//! `generation-store.ts:184-193` (WORKFLOW folders only in this port; the
+//! generation fallback id is a Rust-only `DDHHMMSS` - see
+//! [`generation_timestamp_id`]).
 //!
 //! TWO CLOCKS, DELIBERATELY:
 //!   * PERSISTED timestamps (`createdDate`, `modifiedDate`, `completedDate`,
 //!     `.log` line prefixes) are UTC ISO strings with exactly three fractional
 //!     digits - byte-identical to `toISOString()` (`src/time.rs::iso_millis`).
-//!   * FILE/ID names (`20260806-123456`) are LOCAL wall-clock stamps - the
-//!     historical dashboard shape the folder names and generation ids use.
-//!     Local, not UTC: `vi.setSystemTime(new Date(2026, 7, 6, 12, 34, 56))`
-//!     in the origin tests pins exactly the local components.
+//!   * FILE/ID names are LOCAL wall-clock stamps: workflow folders use
+//!     `YYYYMMDD-HHMMSS` ([`timestamp_id`]) and generation fallback ids use
+//!     `DDHHMMSS` ([`generation_timestamp_id`]). Local, not UTC:
+//!     `vi.setSystemTime(new Date(2026, 7, 6, 12, 34, 56))` in the origin
+//!     tests pins exactly the local components.
 //!
 //! TESTS AND REPLAY: every store takes an `Arc<dyn Clock>`, so a test (or a
 //! deterministic replay harness) pins "now" without touching process globals.
@@ -24,8 +27,8 @@ use chrono::{DateTime, Local, Utc};
 /// [`FixedClock`] in deterministic tests.
 ///
 /// Returning `DateTime<Local>` (not UTC) is intentional: the local wall-clock
-/// components are load-bearing for the `YYYYMMDD-HHMMSS` file ids, and
-/// converting a UTC instant back to local at formatting time would use the
+/// components are load-bearing for the `YYYYMMDD-HHMMSS` / `DDHHMMSS` file ids,
+/// and converting a UTC instant back to local at formatting time would use the
 /// current zone offset rather than the offset in force at `now`.
 pub trait Clock: Send + Sync {
     /// The current instant in the machine's local time zone.
@@ -95,10 +98,28 @@ pub fn iso_millis_utc(value: &DateTime<Utc>) -> String {
 /// Format the LOCAL wall clock exactly like the historical
 /// `timestampFolder()` / `timestampFile()`: `YYYYMMDD-HHMMSS`, zero-padded.
 ///
-/// Deliberately local: a generation created at 12:34:56 local time is named
-/// `...-123456` in every zone, which is what the origin tests assert.
+/// Deliberately local: a WORKFLOW created at 12:34:56 local time is named
+/// `...-123456` in every zone, which is what the origin tests assert. This is
+/// the workflow-folder id shape only; generation fallback ids use the shorter
+/// [`generation_timestamp_id`] (see its doc).
 pub fn timestamp_id(value: &DateTime<Local>) -> String {
     value.format("%Y%m%d-%H%M%S").to_string()
+}
+
+/// Format the LOCAL wall clock as a GENERATION fallback-id stamp:
+/// `DDHHMMSS` (day of month, hour, minute, second; zero-padded).
+///
+/// Rust-only naming change: generation ids no longer carry the month/year, so
+/// the dashboard's Result Viewer labels stay short (`Default_06123456`) while
+/// workflow folders keep the full `YYYYMMDD-HHMMSS` id. Local, not UTC, for the
+/// same reason as [`timestamp_id`]: the id components are the wall-clock
+/// components in force when the record was created.
+///
+/// Collision suffixing (`-01`, `-02`, ...) is unchanged and handled by the
+/// store's `reserve_generation_record`; the short stamp only means collisions
+/// become reachable within a day rather than within a second.
+pub fn generation_timestamp_id(value: &DateTime<Local>) -> String {
+    value.format("%d%H%M%S").to_string()
 }
 
 /// Format an elapsed duration as the generation record's `generatedTime`

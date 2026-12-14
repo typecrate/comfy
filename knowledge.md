@@ -12,10 +12,13 @@ the behavioural fixtures this port was written against.
 
 * **Storage/domain layer** (`src/store/**`): workflow CRUD + search + metadata
   extraction; generation create/list/get/patch/delete; per-file serialization;
-  atomic temp-file+rename writes; collision-safe local-timestamp ids; parent
+  atomic temp-file+rename writes; collision-safe local-timestamp ids (workflow
+  folders `YYYYMMDD-HHMMSS`, generation fallbacks `DDHHMMSS`); parent
   `meta.modifiedDate` touches; summary projection; result-asset persistence;
   legacy `data:` migration; `.log` append/read/synthesis; restart
-  orphan reconciliation.
+  orphan reconciliation; per-result tags (inline in the generation json, whole-
+  set replacement under the record lock) and the global tag search
+  (`src/tags.rs` owns the normalization/validation rules).
 * **Preferences** (`src/preferences.rs`): safe profile validation, fail-open
   reads, recursive `{{preference}}` resolution matching the browser resolver.
 * **Foundation types** (`src/config.rs`, `src/model.rs`, `src/time.rs`,
@@ -81,13 +84,32 @@ serves nor documents and that were not backported to it:
 
 * the workflow chat route `/v1/comfy/workflows/{id}/chat/{chatboxKey}` and its
   `ChatHistory` / `ChatMessage` / `PutChatRequest` schemas;
+* per-image result tags and the global tag search:
+  `PUT /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags`
+  (whole-set replacement, `[]` clears, terminal generations only) and
+  `GET /v1/comfy/results/search?tags=a,b` (all workflows, AND on one item,
+  case-insensitive, image-only, deterministic order), with the
+  `UpdateResultTagsRequest` / `UpdateResultTagsResponse` / `TagSearchResponse`
+  / `TagSearchResult` / `TagSearchResultItem` schemas. Tags are stored inline
+  as `result[i].tags` in the generation json (a legacy record without tags
+  reads as untagged; nothing is migrated). `src/tags.rs` owns the rules:
+  trim, drop empty-after-trim, dedupe case-insensitively keeping the first
+  spelling/order, at most 16 tags of at most 64 Unicode scalar characters, no
+  control characters, and NO COMMAS - the comma is the search-query/dashboard
+  separator, so a stored comma could never be found and is rejected with 400;
 * the generation `title` field (`GenerationEntry` create output,
   `UpdateGenerationRequest` patch input, `GenerationSummary` projection);
 * the `/run` request `namePrefix` field: the Result Viewer's `Default` label and
-  the selected input-workflow label become `<namePrefix>_<YYYYMMDD-HHMMSS>`
+  the selected input-workflow label become `<namePrefix>_<DDHHMMSS>`
   server-side, so the request-level prefix exists only in this Rust server. An
   explicit `name` stays the complete id base and a prefix-less request keeps the
-  historical workflow-name/stamp behavior.
+  workflow-name/stamp behavior;
+* the short generation fallback stamp: generation ids end in the LOCAL
+  `DDHHMMSS` (`day hour minute second`, e.g. `Default_06123456`) instead of the
+  origin's `YYYYMMDD-HHMMSS`. Workflow folder ids are NOT changed (`timestamp_id`
+  still renders `YYYYMMDD-HHMMSS`); `time::generation_timestamp_id` is used only
+  by the generation create path. Collision suffixing (`-01`, `-02`, ...) is
+  unchanged.
 
 `packages/underload/comfy` remains the behavioural source of record and was not
 changed for any of these extensions.
@@ -199,13 +221,41 @@ locked tests, release build). The release executable lands at
     large-workflow clone bug. Each redirect handler now reads and discards the
     whole body before responding; the client then replays it to the worker with
     the same method and body, as 307 requires.
+19. **Tags live inline in the generation json.** The tagging feature is a
+    Rust-only extension, and the tag set is stored as `result[i].tags` so it is
+    written atomically with every other generation field and survives restarts
+    with no sidecar file. Consequences, all deliberate: the field is omitted
+    when empty (historical untagged records keep their exact shape, no
+    migration); mutation is TERMINAL-ONLY (`pending`/`processing` -> 409)
+    because the tracker's terminal persistence replaces the whole result array
+    and would silently erase a mid-run tag write; the write path re-reads under
+    the per-record lock and mutates the typed item in place, so a concurrent
+    title/result patch can never lose the tags and asset migration (which
+    rewrites `url`/`mimeType`/`size` in place) preserves them. The global
+    search reads the stored json without reconciliation/migration (a search
+    never writes), matches case-insensitively with AND semantics on ONE item,
+    skips non-image items, and returns the root-relative result-serving path as
+    `result.url` rather than the stored `file:`/`data:`/remote value (never an
+    internal filesystem path or a heavy inline payload). Commas are forbidden in
+    stored tags because the agreed search-query/UI grammar uses them as the
+    separator; the write path answers 400 instead of creating an unsearchable
+    tag.
+20. **Generation fallback ids use a short `DDHHMMSS` stamp.** The dashboard's
+    generation labels were shortened to `<namePrefix>_<DDHHMMSS>` (the local
+    day-hour-minute-second stamp); workflow folder ids keep the historical
+    `YYYYMMDD-HHMMSS`. `time::timestamp_id` is untouched and still backs the
+    workflow timestamps; only `store::generation::create_generation` calls
+    `time::generation_timestamp_id`. Collision suffixing still applies, now
+    reachable within a day rather than within a second.
 
 ## HTTP mapping notes for the transport wave
 
 See `StoreError`'s doc comment: create validation → 400, invalid ids → 400,
 missing get/list rows → 404/empty, workflow PATCH failures → 500 (the origin's
 catch-all), generation PATCH on a missing/corrupt record → 404, log get on a
-missing generation → 404.
+missing generation → 404. The Rust-only tag routes add: invalid index/body/tag
+→ 400, unknown generation or out-of-range index → 404, non-terminal tag
+mutation → 409, missing/blank/invalid search query → 400.
 
 ## Browser access: HTTPS and mixed content
 

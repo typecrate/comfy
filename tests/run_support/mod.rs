@@ -103,7 +103,8 @@ impl Drop for Fixture {
 }
 
 /// The pinned local instant (`vi.setSystemTime(new Date(2026, 7, 6, 12, 34,
-/// 56))` in the origin tests): local id stamp `20260806-123456`.
+/// 56))` in the origin tests): local workflow id stamp `20260806-123456`
+/// (generation fallback ids use the short `DDHHMMSS` stamp `06123456`).
 pub fn fixed_clock() -> FixedClock {
     FixedClock::new(
         Local

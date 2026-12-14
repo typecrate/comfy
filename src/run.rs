@@ -1003,16 +1003,18 @@ impl RunService {
         // Generation-id base precedence (request naming contract):
         //   (a) a nonblank body `name` = the COMPLETE id base (no timestamp);
         //   (b) a nonblank body `namePrefix` = `<sanitized prefix>_<stamp>`
-        //       (the dashboard sends `Default` for the Result Viewer's Default
-        //       option, or the selected input workflow's name when the run is
-        //       passed into another workflow — the server cannot infer either);
+        //       where stamp is the LOCAL `DDHHMMSS`
+        //       (`time::generation_timestamp_id`; the dashboard sends `Default`
+        //       for the Result Viewer's Default option, or the selected input
+        //       workflow's name when the run is passed into another workflow —
+        //       the server cannot infer either);
         //   (c) the workflow's own display name = the historical pre-uplift
         //       `<workflow name>_<stamp>` shape;
         //   (d) the bare-timestamp fallback.
         // Blank or non-string values count as absent for every field, and the
-        // store's `sanitize_generation_name` + `timestamp_id` +
+        // store's `sanitize_generation_name` + `generation_timestamp_id` +
         // `reserve_generation_record` still own sanitizing, stamping and
-        // collision suffixes (`src/store/generation.rs:204-240`).
+        // collision suffixes (`src/store/generation.rs`).
         let explicit_name = body
             .get("name")
             .and_then(Value::as_str)

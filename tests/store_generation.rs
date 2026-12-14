@@ -92,7 +92,7 @@ async fn create_generation_keeps_the_historical_snapshot_shape_and_touches_the_p
     assert_eq!(
         serde_json::to_string(&generation).unwrap(),
         format!(
-            r#"{{"id":"20260806-123456","status":"pending","createdDate":"{iso}","completedDate":null,"generatedTime":null,"error":null,"prompt":{{"text":"snapshot"}},"result":[]}}"#
+            r#"{{"id":"06123456","status":"pending","createdDate":"{iso}","completedDate":null,"generatedTime":null,"error":null,"prompt":{{"text":"snapshot"}},"result":[]}}"#
         )
     );
 
@@ -101,7 +101,7 @@ async fn create_generation_keeps_the_historical_snapshot_shape_and_touches_the_p
         .path()
         .join("comfy-workflows")
         .join(WORKFLOW)
-        .join("generation/20260806-123456.json");
+        .join("generation/06123456.json");
     let text = std::fs::read_to_string(&file).unwrap();
     assert_eq!(
         text,
@@ -161,7 +161,7 @@ async fn server_owned_generation_seeds_run_fields_and_defaults_to_the_workflow_n
         )
         .await
         .unwrap();
-    assert_eq!(prefixed.id, "SDXL_Poster_20260806-123456");
+    assert_eq!(prefixed.id, "SDXL_Poster_06123456");
     assert_eq!(prefixed.created_date, iso);
     assert_eq!(prefixed.run_requested, Some(true));
     assert_eq!(prefixed.phase, Some(GenerationPhase::Preparing));
@@ -176,7 +176,7 @@ async fn server_owned_generation_seeds_run_fields_and_defaults_to_the_workflow_n
         )
         .await
         .unwrap();
-    assert_eq!(blank_prefix.id, "20260806-123456");
+    assert_eq!(blank_prefix.id, "06123456");
 
     // An explicit sanitized name wins over the prefix.
     let explicit = store
@@ -654,6 +654,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
             mime_type: "image/png".to_string(),
             size: 0,
             node_id: "1".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
         GenerationResultItem {
@@ -662,6 +663,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
             mime_type: "video/mp4".to_string(),
             size: 0,
             node_id: "2".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
         GenerationResultItem {
@@ -670,6 +672,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
             mime_type: "audio/mpeg".to_string(),
             size: 0,
             node_id: "3".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
     ];
@@ -708,6 +711,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
                 mime_type: String::new(),
                 size: 0,
                 node_id: String::new(),
+                tags: Vec::new(),
                 extra: Map::new(),
             }],
         )
@@ -725,6 +729,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
             mime_type: "video/mp4".to_string(),
             size: 1,
             node_id: "1".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
         GenerationResultItem {
@@ -733,6 +738,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
             mime_type: "image/png".to_string(),
             size: 2,
             node_id: "2".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
     ];
@@ -761,6 +767,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
                 mime_type: "image/png".to_string(),
                 size: 0,
                 node_id: "1".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             }],
         )
@@ -786,6 +793,7 @@ async fn persist_result_assets_writes_index_named_files_and_normalizes_metadata(
                 mime_type: String::new(),
                 size: 0,
                 node_id: String::new(),
+                tags: Vec::new(),
                 extra: Map::new(),
             }],
         )
@@ -811,6 +819,7 @@ async fn legacy_data_urls_use_node_lenient_base64_semantics() {
         mime_type: mime.to_string(),
         size: 0,
         node_id: String::new(),
+        tags: Vec::new(),
         extra: Map::new(),
     };
     let persisted = store
@@ -865,6 +874,7 @@ async fn migrate_generation_assets_heals_once_and_rewrites_the_json() {
             mime_type: "image/png".to_string(),
             size: 0,
             node_id: "1".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         }],
         ..base_entry("legacy", json!({}))
@@ -913,6 +923,248 @@ async fn migrate_generation_assets_heals_once_and_rewrites_the_json() {
     assert_eq!(std::fs::read_to_string(&json_path).unwrap(), before);
 }
 
+/// REGRESSION (stale migration write): the read paths hand
+/// `migrate_generation_assets` an entry observed BEFORE they persisted assets.
+/// A concurrent tag/title write can commit after the observed entry. The
+/// migration re-reads the CURRENT record under the record lock and derives the
+/// assets from it, so the newer members are served and persisted unchanged.
+#[tokio::test]
+async fn migrate_generation_assets_preserves_newer_tags_and_title_from_a_stale_observation() {
+    let root = TempRoot::new("generation-migrate-race");
+    seed_workflow(root.path());
+    let (store, _) = store_at(root.path(), 2026, 8, 6, 12, 34, 56);
+
+    let bytes = b"legacy-payload";
+    let legacy = GenerationEntry {
+        result: vec![GenerationResultItem {
+            kind: typecrate_comfy::model::GenerationResultKind::Image,
+            url: format!("data:image/png;base64,{}", b64(bytes)),
+            mime_type: "image/png".to_string(),
+            size: 0,
+            node_id: "1".to_string(),
+            tags: Vec::new(),
+            extra: Map::new(),
+        }],
+        ..base_entry("race", json!({}))
+    };
+    store
+        .write_generation(WORKFLOW, "race", &legacy)
+        .await
+        .unwrap();
+
+    // The stale entry a read path holds while its asset writes are in flight.
+    let stale = store
+        .read_generation(WORKFLOW, "race")
+        .await
+        .unwrap()
+        .unwrap();
+
+    // A newer writer commits title/status and tags AFTER that observation.
+    // Both writes take the same per-record lock the migration will take.
+    store
+        .patch_generation(
+            WORKFLOW,
+            "race",
+            GenerationPatch {
+                status: Field::Value(GenerationStatus::Completed),
+                title: Field::Value("Edited after read".to_string()),
+                ..GenerationPatch::default()
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    store
+        .update_result_tags(WORKFLOW, "race", 0, vec!["Portrait".to_string()])
+        .await
+        .unwrap();
+
+    let migrated = store
+        .migrate_generation_assets(WORKFLOW, "race", stale)
+        .await
+        .unwrap();
+
+    // The served entry carries the migration AND every newer member.
+    assert_eq!(migrated.title.as_deref(), Some("Edited after read"));
+    assert_eq!(migrated.status, GenerationStatus::Completed);
+    assert_eq!(migrated.result[0].tags, vec!["Portrait".to_string()]);
+    assert_eq!(migrated.result[0].url, "file:0.png");
+    assert_eq!(migrated.result[0].size, bytes.len() as u64);
+
+    // The same is true on disk (the rewrite merged, never replaced).
+    let stored = store
+        .read_generation(WORKFLOW, "race")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.title.as_deref(), Some("Edited after read"));
+    assert_eq!(stored.result[0].tags, vec!["Portrait".to_string()]);
+    assert_eq!(stored.result[0].url, "file:0.png");
+    assert_eq!(
+        std::fs::read(
+            store
+                .generation_paths(WORKFLOW, "race")
+                .unwrap()
+                .assets
+                .join("0.png")
+        )
+        .unwrap(),
+        bytes.as_slice()
+    );
+}
+
+/// REGRESSION (exact reviewer case - stale index-asset overwrite): a stale
+/// observation with `data:first` must never republish `0.png=first` after a
+/// fresh migration already made the current record `file:0.png=second`. The
+/// whole migration is serialized on the record lock and derives its bytes from
+/// the re-read CURRENT record, so the second migration sees `file:` and performs
+/// no asset write at all. The former implementation wrote the stale bytes before
+/// taking the lock, which left media serving `first` under a `file:0.png` json.
+#[tokio::test]
+async fn migrate_generation_assets_stale_observation_never_overwrites_current_asset_bytes() {
+    let root = TempRoot::new("generation-migrate-stale-bytes");
+    seed_workflow(root.path());
+    let (store, _) = store_at(root.path(), 2026, 8, 6, 12, 34, 56);
+
+    let first_bytes = b"first-payload";
+    let second_bytes = b"second-payload";
+
+    // 1. The original record with the FIRST inline payload and old metadata.
+    let first = GenerationEntry {
+        result: vec![GenerationResultItem {
+            kind: typecrate_comfy::model::GenerationResultKind::Image,
+            url: format!("data:image/png;base64,{}", b64(first_bytes)),
+            mime_type: "image/png".to_string(),
+            size: 0,
+            node_id: "1".to_string(),
+            tags: vec!["Old".to_string()],
+            extra: Map::new(),
+        }],
+        ..base_entry("stale-bytes", json!({}))
+    };
+    store
+        .write_generation(WORKFLOW, "stale-bytes", &first)
+        .await
+        .unwrap();
+
+    // 2. The stale observation a read path holds (first payload, old metadata).
+    let stale = store
+        .read_generation(WORKFLOW, "stale-bytes")
+        .await
+        .unwrap()
+        .unwrap();
+
+    // 3. The CURRENT record becomes the second payload with new metadata.
+    let mut current = first;
+    current.status = GenerationStatus::Completed;
+    current.title = Some("Edited after read".to_string());
+    current.result[0].url = format!("data:image/png;base64,{}", b64(second_bytes));
+    current.result[0].tags = vec!["Kept".to_string()];
+    store
+        .write_generation(WORKFLOW, "stale-bytes", &current)
+        .await
+        .unwrap();
+
+    // 4. A FRESH migration converts the current record: json file:0.png,
+    //    asset 0.png = second.
+    let fresh = store
+        .read_generation(WORKFLOW, "stale-bytes")
+        .await
+        .unwrap()
+        .unwrap();
+    let migrated_current = store
+        .migrate_generation_assets(WORKFLOW, "stale-bytes", fresh)
+        .await
+        .unwrap();
+    assert_eq!(migrated_current.result[0].url, "file:0.png");
+    let assets = store
+        .generation_paths(WORKFLOW, "stale-bytes")
+        .unwrap()
+        .assets;
+    assert_eq!(
+        std::fs::read(assets.join("0.png")).unwrap(),
+        second_bytes.as_slice()
+    );
+
+    // 5. The stale observation now runs its migration. It must observe the
+    //    current `file:` state and publish nothing (old code republished
+    //    `0.png=first` here, corrupting the media bytes).
+    let served = store
+        .migrate_generation_assets(WORKFLOW, "stale-bytes", stale)
+        .await
+        .unwrap();
+    assert_eq!(served.result[0].url, "file:0.png");
+    assert_eq!(served.result[0].tags, vec!["Kept".to_string()]);
+    assert_eq!(served.title.as_deref(), Some("Edited after read"));
+    assert_eq!(served.status, GenerationStatus::Completed);
+
+    // The asset bytes remain the CURRENT payload, never the stale observation's.
+    assert_eq!(
+        std::fs::read(assets.join("0.png")).unwrap(),
+        second_bytes.as_slice()
+    );
+    let stored = store
+        .read_generation(WORKFLOW, "stale-bytes")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.result[0].url, "file:0.png");
+    assert_eq!(stored.result[0].tags, vec!["Kept".to_string()]);
+    assert_eq!(stored.title.as_deref(), Some("Edited after read"));
+    assert_eq!(stored.status, GenerationStatus::Completed);
+}
+
+/// A migration that runs after the generation was deleted returns the last
+/// observation and never recreates the record or its asset folder.
+#[tokio::test]
+async fn migrate_generation_assets_does_not_resurrect_a_deleted_generation() {
+    let root = TempRoot::new("generation-migrate-deleted");
+    seed_workflow(root.path());
+    let (store, _) = store_at(root.path(), 2026, 8, 6, 12, 34, 56);
+
+    let bytes = b"deleted-payload";
+    let legacy = GenerationEntry {
+        result: vec![GenerationResultItem {
+            kind: typecrate_comfy::model::GenerationResultKind::Image,
+            url: format!("data:image/png;base64,{}", b64(bytes)),
+            mime_type: "image/png".to_string(),
+            size: 0,
+            node_id: "1".to_string(),
+            tags: Vec::new(),
+            extra: Map::new(),
+        }],
+        ..base_entry("deleted", json!({}))
+    };
+    store
+        .write_generation(WORKFLOW, "deleted", &legacy)
+        .await
+        .unwrap();
+    let stale = store
+        .read_generation(WORKFLOW, "deleted")
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(store.delete_generation(WORKFLOW, "deleted").await.unwrap());
+
+    // The record lock finds no current record: the observation is returned and
+    // no index-named asset write happens.
+    let served = store
+        .migrate_generation_assets(WORKFLOW, "deleted", stale)
+        .await
+        .unwrap();
+    assert_eq!(
+        served.result[0].url,
+        format!("data:image/png;base64,{}", b64(bytes))
+    );
+    let paths = store.generation_paths(WORKFLOW, "deleted").unwrap();
+    assert!(!paths.json.exists(), "the deleted record is not recreated");
+    assert!(
+        !paths.assets.exists(),
+        "no asset folder is recreated for a deleted record"
+    );
+}
+
 #[tokio::test]
 async fn delete_generation_removes_json_log_and_assets_and_reports_missing() {
     let root = TempRoot::new("generation-delete");
@@ -939,6 +1191,7 @@ async fn delete_generation_removes_json_log_and_assets_and_reports_missing() {
                 mime_type: "image/png".to_string(),
                 size: 0,
                 node_id: "1".to_string(),
+                tags: Vec::new(),
                 extra: Map::new(),
             }],
         )
@@ -1043,6 +1296,7 @@ async fn synthesize_log_matches_the_origin_lines_exactly() {
             mime_type: "image/png".to_string(),
             size: 1,
             node_id: "1".to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         }],
         ..base_entry("completed", json!({}))
@@ -1419,6 +1673,7 @@ async fn list_generations_sorts_newest_first_and_projects_summaries_without_payl
         mime_type: "image/png".to_string(),
         size: 123,
         node_id: "9".to_string(),
+        tags: Vec::new(),
         extra: Map::new(),
     }];
     let mut new = base_entry("new", json!({}));

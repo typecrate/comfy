@@ -542,6 +542,15 @@ pub struct GenerationResultItem {
     /// Id of the workflow node that produced the result.
     #[serde(default)]
     pub node_id: String,
+    /// User-assigned tags for this result (Rust-only extension; see
+    /// [`crate::tags`]). The write path stores them normalized (trimmed,
+    /// deduped case-insensitively, bounded); the read path serves whatever the
+    /// json holds and treats a missing/non-array member as untagged.
+    ///
+    /// OMITTED when empty so every historical, untagged record keeps the exact
+    /// wire/disk shape it had before tags existed (no migration, no diff churn).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     /// Unknown item members, preserved verbatim.
     #[serde(flatten, default)]
     pub extra: Map<String, Value>,
@@ -584,7 +593,25 @@ impl GenerationResultItem {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        let known: &[&str] = &["type", "url", "mimeType", "size", "nodeId"];
+        // Tolerant read: only string members of a `tags` array survive (a
+        // hand-edited non-array or mixed array degrades to the strings it has,
+        // never failing the whole generation read). Stored spelling is
+        // preserved verbatim - normalization happens on write only.
+        let tags = data
+            .get("tags")
+            .and_then(Value::as_array)
+            .map(|values| {
+                values
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        // `tags` is a KNOWN member: keeping it out of `extra` is what makes
+        // the typed field authoritative on rewrite (no duplicate key can be
+        // emitted by the flattened map).
+        let known: &[&str] = &["type", "url", "mimeType", "size", "nodeId", "tags"];
         let mut extra = Map::new();
         for (key, stored) in data {
             if !known.contains(&key.as_str()) {
@@ -597,6 +624,7 @@ impl GenerationResultItem {
             mime_type,
             size,
             node_id,
+            tags,
             extra,
         }
     }
@@ -617,6 +645,10 @@ pub struct GenerationResultMeta {
     pub size: u64,
     /// Id of the workflow node that produced the result.
     pub node_id: String,
+    /// Tags projected from [`GenerationResultItem::tags`]; omitted when empty
+    /// so historical summary JSON stays byte-identical.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl From<&GenerationResultItem> for GenerationResultMeta {
@@ -626,8 +658,75 @@ impl From<&GenerationResultItem> for GenerationResultMeta {
             mime_type: item.mime_type.clone(),
             size: item.size,
             node_id: item.node_id.clone(),
+            tags: item.tags.clone(),
         }
     }
+}
+
+/// `PUT .../result/{index}/tags` success body (Rust-only extension).
+///
+/// Whole-set replacement is acknowledged with the normalized set that is now
+/// stored, so the caller never has to re-GET the generation to learn the
+/// deduped spelling/order.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateResultTagsResponse {
+    /// The generation whose result was updated.
+    pub generation_id: String,
+    /// Zero-based position of the updated result item.
+    pub result_index: usize,
+    /// The normalized tags now stored on the item.
+    pub tags: Vec<String>,
+}
+
+/// One item in a [`TagSearchResponse`] (Rust-only extension).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagSearchResult {
+    /// Workflow folder id owning the generation.
+    pub workflow_id: String,
+    /// Generation record id.
+    pub generation_id: String,
+    /// Zero-based position of the matched item in the generation's `result`.
+    pub result_index: usize,
+    /// Display title of the generation, omitted when unset (same rule as
+    /// [`GenerationSummary::title`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The generation's `createdDate` (UTC ISO millis), used for ordering.
+    pub created_date: String,
+    /// The matched result item, including its tags.
+    pub result: TagSearchResultItem,
+}
+
+/// The result payload of a [`TagSearchResult`]: the stored item's typed fields
+/// plus the canonical result-serving `url` (never an internal filesystem path
+/// and never a heavy inline `data:` payload - see the search handler).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagSearchResultItem {
+    /// Media kind (always `image`: the search is image-only).
+    #[serde(rename = "type")]
+    pub kind: GenerationResultKind,
+    /// Root-relative serving path (`/v1/comfy/workflows/{id}/generate/
+    /// {generate_id}/result/{index}`), usable directly as an `<img src>`.
+    pub url: String,
+    /// MIME type.
+    pub mime_type: String,
+    /// Payload size in bytes.
+    pub size: u64,
+    /// Id of the workflow node that produced the result.
+    pub node_id: String,
+    /// Stored tags on the matched item (always non-empty for a match).
+    pub tags: Vec<String>,
+}
+
+/// `GET /v1/comfy/results/search?tags=...` success body (Rust-only extension).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagSearchResponse {
+    /// Matching result items across every workflow, newest generation first.
+    pub results: Vec<TagSearchResult>,
 }
 
 /// A generation snapshot (`GenerationEntry`).

@@ -25,8 +25,8 @@ use typecrate_comfy::model::{
 };
 use typecrate_comfy::store::generation::is_result_asset_file_name;
 use typecrate_comfy::time::{
-    Clock, FixedClock, SystemClock, format_elapsed_millis, iso_millis, iso_millis_utc,
-    parse_iso_millis, timestamp_id,
+    Clock, FixedClock, SystemClock, format_elapsed_millis, generation_timestamp_id, iso_millis,
+    iso_millis_utc, parse_iso_millis, timestamp_id,
 };
 
 fn utc_millis(
@@ -67,6 +67,19 @@ fn local_timestamp_id_uses_the_wall_clock_components() {
     assert_eq!(timestamp_id(&local), "20260806-123456");
     let local = store_support::local_time(2026, 1, 2, 3, 4, 5);
     assert_eq!(timestamp_id(&local), "20260102-030405");
+}
+
+#[test]
+fn generation_timestamp_id_uses_only_day_hour_minute_second() {
+    // `%d%H%M%S`: day-of-month, hour, minute, second, zero-padded - no year
+    // and no month. The workflow `timestamp_id` above is deliberately NOT
+    // changed by this naming uplift.
+    let local = store_support::local_time(2026, 8, 6, 12, 34, 56);
+    assert_eq!(generation_timestamp_id(&local), "06123456");
+    let local = store_support::local_time(2026, 1, 2, 3, 4, 5);
+    assert_eq!(generation_timestamp_id(&local), "02030405");
+    let local = store_support::local_time(2026, 12, 31, 23, 59, 59);
+    assert_eq!(generation_timestamp_id(&local), "31235959");
 }
 
 #[test]

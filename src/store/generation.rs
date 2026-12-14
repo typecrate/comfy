@@ -16,6 +16,15 @@
 //! items carry `file:<index>.<ext>` and the result endpoint redirects to the
 //! static media mount. (The HTTP redirect itself is the transport wave's job.)
 //!
+//! TAGS (Rust-only extension, see [`crate::tags`]): every
+//! [`GenerationResultItem`] may carry a normalized `tags` array stored inline
+//! in this same json. [`ComfyStore::update_result_tags`] replaces one item's
+//! whole set under the per-record lock (terminal generations only: the
+//! tracker's terminal persistence replaces the whole result array, so a
+//! mid-run write would be lost), and [`ComfyStore::search_results_by_tags`]
+//! sweeps every workflow for image items carrying ALL requested tags. A record
+//! without tags reads as untagged; no migration exists or is needed.
+//!
 //! ORDERING CONTRACT of [`ComfyStore::create_generation`] (relied on by
 //! `POST .../run`):
 //!   1. the generation json becomes durable,
@@ -40,10 +49,11 @@ use crate::active_runs::SERVER_RESTARTED_RUN_ERROR;
 use crate::base64_node::decode_base64_node;
 use crate::model::{
     FILE_URL_PREFIX, Field, GENERATION_DIRECTORY, GENERATION_JSON_EXTENSION, GenerationEntry,
-    GenerationPatch, GenerationPhase, GenerationResultItem, GenerationStatus, GenerationSummary,
-    WORKFLOW_META_FILE, result_mime_extension,
+    GenerationPatch, GenerationPhase, GenerationResultItem, GenerationResultKind, GenerationStatus,
+    GenerationSummary, WORKFLOW_META_FILE, result_mime_extension,
 };
-use crate::time::{iso_millis, timestamp_id};
+use crate::tags::tag_matches;
+use crate::time::{generation_timestamp_id, iso_millis};
 
 /// Longest sanitized generation name, in characters. The origin slices to 150
 /// UTF-16 code units; code points are used here so a name can never be cut
@@ -71,7 +81,8 @@ pub struct CreateGenerationInput {
     /// Optional caller name; sanitized, with `-01`/`-02` collision suffixes.
     pub name: Option<String>,
     /// Display-name prefix for the fallback id:
-    /// `<prefix>_<YYYYMMDD-HHMMSS>` (the historical dashboard run-name shape).
+    /// `<prefix>_<DDHHMMSS>` (the dashboard run-name shape; the short stamp is
+    /// Rust-only - see [`generation_timestamp_id`]).
     pub name_prefix: Option<String>,
     /// True for `POST .../run`: stamps `runRequested: true` + `phase:
     /// 'preparing'` and leaves the historical snapshot shape otherwise.
@@ -119,6 +130,45 @@ impl CreateGenerationInput {
         self.on_durable = Some(Box::new(callback));
         self
     }
+}
+
+/// Outcome of [`ComfyStore::update_result_tags`].
+///
+/// The HTTP layer maps these to the contract's status codes:
+/// `MissingGeneration`/`IndexOutOfRange` -> 404, `NonTerminal` -> 409.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TagUpdateOutcome {
+    /// The item was updated; this is the stored item after the write.
+    Updated(GenerationResultItem),
+    /// No generation record exists under that workflow/id.
+    MissingGeneration,
+    /// The generation has fewer result items than the requested zero-based
+    /// index (`count` is the current result length).
+    IndexOutOfRange { count: usize },
+    /// The generation is pending/processing; a tag write would be erased by
+    /// the tracker's terminal result-array replacement.
+    NonTerminal { status: GenerationStatus },
+}
+
+/// One result item matched by [`ComfyStore::search_results_by_tags`].
+///
+/// The HTTP layer turns this into the `results[]` entry (adding the canonical
+/// result-serving URL); the store keeps only stored data so it never depends on
+/// the transport's route table.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TaggedResultMatch {
+    /// Workflow folder id owning the generation.
+    pub workflow_id: String,
+    /// Generation record id.
+    pub generation_id: String,
+    /// Zero-based position in the generation's `result` array.
+    pub result_index: usize,
+    /// Display title of the generation (`None` when unset).
+    pub title: Option<String>,
+    /// The generation's `createdDate` string (ordering key, served verbatim).
+    pub created_date: String,
+    /// The matched item, including its stored tags.
+    pub result: GenerationResultItem,
 }
 
 /// Make a caller-provided generation name safe as a file/id base.
@@ -211,7 +261,7 @@ impl ComfyStore {
             .as_deref()
             .map(sanitize_generation_name)
             .unwrap_or_default();
-        let stamp = timestamp_id(&now);
+        let stamp = generation_timestamp_id(&now);
         let fallback_id = if name_prefix.is_empty() {
             stamp
         } else {
@@ -402,32 +452,7 @@ impl ComfyStore {
     ) -> Result<Vec<GenerationSummary>, StoreError> {
         let workflow = self.workflow_paths(workflow_id)?;
         let generation_dir = workflow.dir.join(GENERATION_DIRECTORY);
-
-        let mut generation_ids: Vec<String> = Vec::new();
-        if let Ok(mut entries) = fs::read_dir(&generation_dir).await {
-            while let Ok(Some(entry)) = entries.next_entry().await {
-                let is_file = entry
-                    .file_type()
-                    .await
-                    .map(|kind| kind.is_file())
-                    .unwrap_or(false);
-                if !is_file {
-                    continue;
-                }
-                let Some(file_name) = entry.file_name().to_str().map(str::to_owned) else {
-                    continue;
-                };
-                let Some(stem) = file_name.strip_suffix(GENERATION_JSON_EXTENSION) else {
-                    continue;
-                };
-                // A json whose stem is not a safe single component (impossible
-                // for files this server writes) is ignored, never allowed to
-                // drive path construction.
-                if validate_path_component(stem) {
-                    generation_ids.push(stem.to_string());
-                }
-            }
-        }
+        let generation_ids = generation_record_ids(&generation_dir).await;
 
         let summaries = stream::iter(generation_ids.into_iter().map(|generation_id| async move {
             self.read_generation_summary(workflow_id, &generation_id)
@@ -456,6 +481,167 @@ impl ComfyStore {
             .migrate_generation_assets(workflow_id, generation_id, reconciled)
             .await?;
         Ok(Some(migrated))
+    }
+
+    /// Replace the WHOLE tag set of one result item (`PUT .../result/{index}/
+    /// tags`), serialized with every other writer of the same generation json.
+    ///
+    /// The read-modify-write runs entirely under the per-record lock and
+    /// re-reads INSIDE it, so a concurrent terminal patch (the tracker's final
+    /// `result` replacement) cannot interleave between the read and the write.
+    /// It deliberately does NOT go through `patch_generation`: no asset
+    /// persistence runs (a tag edit never rewrites a payload), and the result
+    /// array is not replaced (which would drop inline payloads into the asset
+    /// migrator for no reason).
+    ///
+    /// TERMINAL-ONLY: a non-terminal generation answers [`TagUpdateOutcome::
+    /// NonTerminal`] instead of writing, because the tracker's terminal
+    /// persistence replaces the whole `result` array and would silently erase
+    /// tags written mid-run. The caller maps it to 409.
+    ///
+    /// `tags` is expected to be already normalized by [`crate::tags::
+    /// normalize_tags`] (the HTTP layer validates before calling); the store
+    /// stores the list verbatim and never reorders it.
+    pub async fn update_result_tags(
+        &self,
+        workflow_id: &str,
+        generation_id: &str,
+        result_index: usize,
+        tags: Vec<String>,
+    ) -> Result<TagUpdateOutcome, StoreError> {
+        let paths = self.generation_paths(workflow_id, generation_id)?;
+        let _guard = self.lock_path(&paths.json).await;
+        // Re-read under the lock: the status/index decision must be made
+        // against the CURRENT record, not a read taken before the lock.
+        let Some(mut entry) = self.read_generation(workflow_id, generation_id).await? else {
+            return Ok(TagUpdateOutcome::MissingGeneration);
+        };
+        if !entry.status.is_terminal() {
+            return Ok(TagUpdateOutcome::NonTerminal {
+                status: entry.status,
+            });
+        }
+        let count = entry.result.len();
+        let Some(item) = entry.result.get_mut(result_index) else {
+            return Ok(TagUpdateOutcome::IndexOutOfRange { count });
+        };
+        // Ordinary typed-item mutation: every other field (url/mimeType/size/
+        // nodeId/extra) is preserved, which is what keeps tags attached when
+        // asset migration later rewrites url/mimeType/size in place.
+        item.tags = tags;
+        let updated = item.clone();
+        let bytes = serde_json::to_vec_pretty(&entry)?;
+        atomic_write(&paths.json, &bytes).await?;
+        Ok(TagUpdateOutcome::Updated(updated))
+    }
+
+    /// Search every workflow for IMAGE result items carrying ALL requested
+    /// tags (match-all/AND on one item, case-insensitive).
+    ///
+    /// Rust-only extension. Reads the stored generation jsons exactly as they
+    /// are (tolerant parse, no reconciliation and no asset migration - a
+    /// search must never write): every existing result item is searchable,
+    /// including on non-terminal records, while tag MUTATION stays
+    /// terminal-only.
+    ///
+    /// Ordering is deterministic across the whole database: `createdDate`
+    /// descending (the same direction the per-workflow list uses), then
+    /// `workflowId`, `generationId` and `resultIndex` ascending as tie
+    /// breakers, so a pinned clock yields a reproducible answer.
+    ///
+    /// An empty request (which the HTTP parser already refuses) returns an
+    /// empty list rather than every tagged item.
+    pub async fn search_results_by_tags(
+        &self,
+        tags: &[String],
+    ) -> Result<Vec<TaggedResultMatch>, StoreError> {
+        if tags.is_empty() {
+            return Ok(Vec::new());
+        }
+        // Fold the query once: both sides of a match are lowercased.
+        let wanted: Vec<String> = tags.iter().map(|tag| tag.to_lowercase()).collect();
+
+        // Same enumeration shape as `list_workflows`: a missing database
+        // directory is an empty result, never an error.
+        let database_dir = self.workflows_dir();
+        let mut workflow_ids: Vec<String> = Vec::new();
+        if let Ok(mut entries) = fs::read_dir(&database_dir).await {
+            while let Ok(Some(entry)) = entries.next_entry().await {
+                let is_directory = entry
+                    .file_type()
+                    .await
+                    .map(|kind| kind.is_dir())
+                    .unwrap_or(false);
+                if !is_directory {
+                    continue;
+                }
+                if let Some(name) = entry.file_name().to_str() {
+                    // A folder whose name is not a safe single path component
+                    // can never be one this server wrote; skip it instead of
+                    // letting it drive path construction.
+                    if validate_path_component(name) {
+                        workflow_ids.push(name.to_string());
+                    }
+                }
+            }
+        }
+
+        // Flatten the database to (workflowId, generationId) pairs FIRST, so the
+        // bounded concurrency below caps generation reads across the whole
+        // database instead of one workflow at a time.
+        let mut records: Vec<(String, String)> = Vec::new();
+        for workflow_id in workflow_ids {
+            let generation_dir = database_dir.join(&workflow_id).join(GENERATION_DIRECTORY);
+            for generation_id in generation_record_ids(&generation_dir).await {
+                records.push((workflow_id.clone(), generation_id));
+            }
+        }
+
+        let per_record = stream::iter(records.into_iter().map(|(workflow_id, generation_id)| {
+            let wanted = wanted.clone();
+            async move {
+                let mut matches = Vec::new();
+                // A record that disappears/fails to parse mid-sweep is
+                // skipped, exactly like the list sweep.
+                let Ok(Some(entry)) = self.read_generation(&workflow_id, &generation_id).await
+                else {
+                    return matches;
+                };
+                for (result_index, item) in entry.result.iter().enumerate() {
+                    // Image-only: the tagging feature is image tagging, so
+                    // video/audio items are never returned even if a
+                    // hand-edited record carries tags on them.
+                    if item.kind != GenerationResultKind::Image {
+                        continue;
+                    }
+                    // AND semantics on THIS item: every requested tag must be
+                    // present here. Tags on sibling items never combine to
+                    // make the generation match.
+                    let matched = wanted
+                        .iter()
+                        .all(|tag| item.tags.iter().any(|stored| tag_matches(stored, tag)));
+                    if !matched {
+                        continue;
+                    }
+                    matches.push(TaggedResultMatch {
+                        workflow_id: workflow_id.clone(),
+                        generation_id: generation_id.clone(),
+                        result_index,
+                        title: entry.title.clone(),
+                        created_date: entry.created_date.clone(),
+                        result: item.clone(),
+                    });
+                }
+                matches
+            }
+        }))
+        .buffer_unordered(GENERATION_SCAN_CONCURRENCY)
+        .collect::<Vec<_>>()
+        .await;
+
+        let mut matches: Vec<TaggedResultMatch> = per_record.into_iter().flatten().collect();
+        sort_tagged_result_matches(&mut matches);
+        Ok(matches)
     }
 
     /// Reconcile one generation against this process's active-run registry.
@@ -672,18 +858,52 @@ impl ComfyStore {
 
     /// One-time heal for generations stored before file-backed results.
     ///
-    /// If the entry still carries inline `data:` payloads, move them to asset
+    /// If the generation carries inline `data:` payloads, move them to asset
     /// files and rewrite the json with `file:` references. Returns the entry to
-    /// serve from - migrated whenever possible, the ORIGINAL when the json
-    /// rewrite fails (the read endpoints then hit their fallback path and the
-    /// next read retries). A no-op (same entry, no I/O) when nothing inline
-    /// remains.
+    /// serve from - the migrated current record whenever possible, the latest
+    /// observation when the json read/write is unavailable (the read endpoints
+    /// then hit their fallback path and the next read retries). A no-op (same
+    /// observation, no I/O) when the OBSERVED entry has nothing inline, which is
+    /// the per-read fast path.
+    ///
+    /// RACE-CRITICAL - the `entry` argument is a possibly STALE observation:
+    /// the index-named asset files (`0.png`, ...) are shared by every write of
+    /// the record, so publishing bytes derived from a stale observation can
+    /// overwrite a NEWER payload (a fresh migration's `file:0.png=second` could
+    /// be replaced by a stale `0.png=first`; the json merge would not fix it
+    /// because the current url is already `file:`). The ENTIRE migration is
+    /// therefore serialized on the generation record lock, acquired BEFORE any
+    /// index-named asset write:
+    ///   1. lock `<generation>.json`;
+    ///   2. re-read the CURRENT record (none -> the record was deleted after
+    ///      the observation: return the observation without resurrecting it);
+    ///   3. if the current record has no inline payloads (another migration
+    ///      already converted everything), do NO asset writes and return the
+    ///      current entry;
+    ///   4. derive the `data:` payloads from the CURRENT record, persist their
+    ///      assets and merge the resulting `url`/`mimeType`/`size` into that
+    ///      same current entry;
+    ///   5. atomically write the current entry, best-effort as before.
+    ///
+    /// No bytes derived from the stale observation are ever written.
+    ///
+    /// LOCK ORDER: record lock -> per-asset locks (nested inside
+    /// [`Self::persist_result_assets`]). This is acyclic with the existing
+    /// writers: `patch_generation` takes asset locks first but RELEASES them
+    /// (each write task drops its guard) before acquiring the record lock, so
+    /// no writer holds an asset lock while waiting for a record lock. All work
+    /// under the lock is local filesystem IO (no network, no yield across an
+    /// unrelated async operation) and `read_generation`/`atomic_write` take no
+    /// lock, so there is no recursive locking and no deadlock path.
     pub async fn migrate_generation_assets(
         &self,
         workflow_id: &str,
         generation_id: &str,
         entry: GenerationEntry,
     ) -> Result<GenerationEntry, StoreError> {
+        // Per-read fast path: nothing was inline in the observation, so this
+        // read has nothing to heal (a concurrent replacement is healed by the
+        // read that observes it).
         if !entry
             .result
             .iter()
@@ -691,16 +911,39 @@ impl ComfyStore {
         {
             return Ok(entry);
         }
-        let mut migrated = entry;
-        migrated.result = self
-            .persist_result_assets(workflow_id, generation_id, migrated.result)
+        let paths = self.generation_paths(workflow_id, generation_id)?;
+
+        // The record lock spans the re-read, every index-named asset write and
+        // the json rewrite, so two migrations can never interleave their asset
+        // publication.
+        let _guard = self.lock_path(&paths.json).await;
+        let Some(mut current) = self.read_generation(workflow_id, generation_id).await? else {
+            // Deleted after the observation: serve the observation, never
+            // recreate the deleted record.
+            return Ok(entry);
+        };
+        if !current
+            .result
+            .iter()
+            .any(|item| item.url.starts_with("data:"))
+        {
+            // Another migration won: no asset writes, current state is the
+            // migrated state (its tags/title/status already reflect any newer
+            // writer).
+            return Ok(current);
+        }
+
+        // Assets are derived ONLY from the current record. `persist_result_assets`
+        // locks individual asset paths; it never touches the record lock, so
+        // calling it here is not recursive.
+        current.result = self
+            .persist_result_assets(workflow_id, generation_id, current.result)
             .await?;
-        // Best-effort rewrite: a failed rewrite never loses data - the asset
-        // files exist and the original json stays authoritative until retry.
-        let _ = self
-            .write_generation(workflow_id, generation_id, &migrated)
-            .await;
-        Ok(migrated)
+        let bytes = serde_json::to_vec_pretty(&current)?;
+        // Best-effort rewrite, preserving the historical contract: a failed
+        // write never loses data - the assets exist and the next read retries.
+        let _ = atomic_write(&paths.json, &bytes).await;
+        Ok(current)
     }
 
     /// Read, reconcile, migrate and project one generation for the list sweep.
@@ -817,6 +1060,40 @@ pub fn is_result_asset_file_name(file_name: &str) -> bool {
     }
 }
 
+/// Every generation record id under one `generation/` directory: the `.json`
+/// stems whose name is a safe single path component.
+///
+/// Shared by [`ComfyStore::list_generations`] and
+/// [`ComfyStore::search_results_by_tags`] so both sweep the same file set. A
+/// missing/unreadable directory is an empty list (the "no records" contract),
+/// and a json whose stem is not a safe component (impossible for files this
+/// server writes) is ignored, never allowed to drive path construction.
+async fn generation_record_ids(generation_dir: &Path) -> Vec<String> {
+    let mut generation_ids: Vec<String> = Vec::new();
+    if let Ok(mut entries) = fs::read_dir(generation_dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            let is_file = entry
+                .file_type()
+                .await
+                .map(|kind| kind.is_file())
+                .unwrap_or(false);
+            if !is_file {
+                continue;
+            }
+            let Some(file_name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let Some(stem) = file_name.strip_suffix(GENERATION_JSON_EXTENSION) else {
+                continue;
+            };
+            if validate_path_component(stem) {
+                generation_ids.push(stem.to_string());
+            }
+        }
+    }
+    generation_ids
+}
+
 /// Reserve a fresh `<base>.json`, `<base>-01.json`, `<base>-02.json`, ...
 /// record. `create_new` is the atomic name reservation: it fails if the file
 /// already exists, so no exists-then-write race can overwrite a concurrent
@@ -860,6 +1137,21 @@ fn sort_generation_summaries(mut summaries: Vec<GenerationSummary>) -> Vec<Gener
             .then_with(|| right.id.cmp(&left.id))
     });
     summaries
+}
+
+/// Deterministic global ordering for tag-search matches: generation
+/// `createdDate` descending (the same direction the per-workflow list uses),
+/// then `workflowId`, `generationId` and `resultIndex` ascending so equal
+/// stamps (a pinned clock) still produce a reproducible answer.
+fn sort_tagged_result_matches(matches: &mut [TaggedResultMatch]) {
+    matches.sort_by(|left, right| {
+        right
+            .created_date
+            .cmp(&left.created_date)
+            .then_with(|| left.workflow_id.cmp(&right.workflow_id))
+            .then_with(|| left.generation_id.cmp(&right.generation_id))
+            .then_with(|| left.result_index.cmp(&right.result_index))
+    });
 }
 
 /// Build the fallback trail for a generation without a `.log` file.

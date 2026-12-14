@@ -10,9 +10,11 @@
 //! | `config`           | `@config/vault`'s `COMFY_CLOUD_SERVICE_ENDPOINTS` slice, the     |
 //! |                    | gateway/worker port split of `@underload/service`               |
 //! | `model`            | `workflow-*.ts`, `generation-store.ts` (records/summaries/patches) |
-//! | `time`             | `Date#toISOString` and the local `YYYYMMDD-HHMMSS` id shape     |
+//! | `time`             | `Date#toISOString` and the local id shapes (`YYYYMMDD-HHMMSS`  |
+//! |                    | workflow folders, `DDHHMMSS` generation fallback ids)           |
 //! | `store`            | `workflow-*.ts` + `generation-store.ts` + the list/get heal in  |
 //! |                    | `workflow-generate.ts`, all below one database root             |
+//! | `tags`             | NONE - Rust-only per-result tag rules (normalize/validate/parse) |
 //! | `preferences`      | `jobs/preferences.ts` + `@presource/comfy`'s resolver           |
 //! | `active_runs`      | `jobs/active-runs.ts` (process-local run registry)              |
 //! |                    | `jobs/generation-reconcile.ts` (method on the generation store) |
@@ -89,6 +91,9 @@ pub mod server;
 // routers and one shared runtime, dispatched from a services listener.
 pub mod service;
 pub mod store;
+// Per-result tag normalization/validation shared by the tag mutation route and
+// the global tag search (Rust-only extension; no TypeScript origin).
+pub mod tags;
 pub mod time;
 // Generation event tracking + terminal persistence (T10).
 pub mod tracking;

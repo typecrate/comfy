@@ -18,7 +18,7 @@ use typecrate_comfy::cloud::{CloudTimings, PodRegistry, PodRegistryOptions, Spaw
 use typecrate_comfy::run_http::run_router;
 
 const WORKFLOW_ID: &str = "wf-run";
-const RUN_ID: &str = "20260806-123456";
+const RUN_ID: &str = "06123456";
 
 fn registry(timings: CloudTimings) -> PodRegistry {
     PodRegistry::with_options(PodRegistryOptions {
@@ -361,7 +361,7 @@ async fn run_body_is_only_parsed_for_json_content_types() {
 /// forwards it into the store's `<sanitized prefix>_<stamp>` id base. The
 /// seeded workflow's meta.json has NO display name, so a `Default_` id can only
 /// come from the request body: the suite's pinned local clock yields
-/// `Default_20260806-123456` instead of the bare `20260806-123456` fallback.
+/// `Default_06123456` instead of the bare `06123456` fallback.
 #[tokio::test]
 async fn run_forwards_the_name_prefix_field_into_the_generation_id() {
     let server = start_run(registry(fast_timings())).await;
@@ -376,15 +376,15 @@ async fn run_forwards_the_name_prefix_field_into_the_generation_id() {
     assert_eq!(response.status(), 202);
     assert_eq!(
         response.json::<Value>().await.unwrap(),
-        json!({"generation": pending_run_record_for("Default_20260806-123456")})
+        json!({"generation": pending_run_record_for("Default_06123456")})
     );
 
     // The prefixed id is the durable record's id. Only the id is asserted here:
     // the detached background job may already have moved the record to its
     // no-pod placement failure, and the id itself never changes.
     assert_eq!(
-        read_generation(server.root.path(), WORKFLOW_ID, "Default_20260806-123456")["id"],
-        "Default_20260806-123456"
+        read_generation(server.root.path(), WORKFLOW_ID, "Default_06123456")["id"],
+        "Default_06123456"
     );
 }
 

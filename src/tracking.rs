@@ -346,6 +346,7 @@ impl ClientDataFileResult {
             mime_type: self.mime_type,
             size: self.size,
             node_id: self.node_id,
+            tags: Vec::new(),
             extra: Map::new(),
         }
     }
@@ -527,6 +528,7 @@ pub fn parse_preview_event(event: &TrackingEvent) -> Option<PreviewCapture> {
             mime_type: mime.to_string(),
             size: base64_byte_size(payload),
             node_id: node_id.to_string(),
+            tags: Vec::new(),
             extra: Map::new(),
         },
         payload: payload.to_string(),
@@ -1961,6 +1963,7 @@ impl Tracker {
                         mime_type: asset.mime_type,
                         size: asset.size,
                         node_id,
+                        tags: Vec::new(),
                         extra: Map::new(),
                     };
                     if view {

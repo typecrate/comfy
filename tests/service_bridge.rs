@@ -88,5 +88,37 @@ async fn host_catch_all_params_do_not_break_listener_path_extractors() {
         r#"{"error":"index must be a non-negative integer"}"#
     );
 
+    // The tag mutation route adds a suffix to the same three-parameter tuple and
+    // is registered in the generation group the bridge forwards to.
+    let tags = client
+        .put(format!(
+            "http://{address}/v1/comfy/workflows/20261206-020657/generate/20261206-020658/result/nope/tags"
+        ))
+        .json(&serde_json::json!({"tags": ["portrait"]}))
+        .send()
+        .await
+        .expect("the tags request round-trips");
+    assert_eq!(tags.status(), reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(
+        tags.text().await.expect("the body is readable"),
+        r#"{"error":"index must be a non-negative integer"}"#
+    );
+
+    // The global tag search is a ROOT-level `/v1/comfy/results/search` route:
+    // the bridge's `{*rest}` catch-all must hand it to the gateway router, where
+    // it answers an empty database with an empty result set.
+    let search = client
+        .get(format!(
+            "http://{address}/v1/comfy/results/search?tags=portrait"
+        ))
+        .send()
+        .await
+        .expect("the search request round-trips");
+    assert_eq!(search.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        search.text().await.expect("the body is readable"),
+        r#"{"results":[]}"#
+    );
+
     server.abort();
 }

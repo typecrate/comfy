@@ -98,6 +98,14 @@ pub fn default_stamp() -> String {
     stamp_of(&local_time(2026, 8, 6, 12, 34, 56))
 }
 
+/// The short LOCAL `DDHHMMSS` generation fallback stamp at the pinned instant
+/// (`06123456`), computed independently of the production formatter.
+pub fn default_generation_stamp() -> String {
+    local_time(2026, 8, 6, 12, 34, 56)
+        .format("%d%H%M%S")
+        .to_string()
+}
+
 /// Write a JSON document (fixtures need no canonical pretty form).
 pub fn write_json(path: &Path, value: &Value) {
     if let Some(parent) = path.parent() {
