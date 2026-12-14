@@ -1,0 +1,5580 @@
+[
+  {
+    "name": "flat_passthrough",
+    "input": {
+      "1": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 42,
+          "model": [
+            "4",
+            0
+          ],
+          "nested": {
+            "a": [
+              1,
+              true,
+              null
+            ]
+          }
+        },
+        "_meta": {
+          "title": "Sampler"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      },
+      "extra": {
+        "ds": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "expected": {
+      "1": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 42,
+          "model": [
+            "4",
+            0
+          ],
+          "nested": {
+            "a": [
+              1,
+              true,
+              null
+            ]
+          }
+        },
+        "_meta": {
+          "title": "Sampler"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      },
+      "extra": {
+        "ds": {
+          "scale": 1,
+          "offset": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "v1_txt2img",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 7,
+          "type": "VAEDecode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "samples",
+              "type": "LATENT",
+              "link": 20
+            },
+            {
+              "name": "vae",
+              "type": "VAE",
+              "link": 4
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "CheckpointLoaderSimple",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            },
+            {
+              "name": "CLIP",
+              "type": "CLIP",
+              "links": [
+                2,
+                3
+              ],
+              "slot_index": 1
+            },
+            {
+              "name": "VAE",
+              "type": "VAE",
+              "links": [
+                4
+              ],
+              "slot_index": 2
+            }
+          ],
+          "widgets_values": [
+            "model.safetensors"
+          ]
+        },
+        {
+          "id": 3,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": 8
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": 9
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 5
+            },
+            {
+              "name": "seed",
+              "type": "INT",
+              "widget": {
+                "name": "seed"
+              },
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                20
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            123456789,
+            "randomize",
+            20,
+            7.5,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 5,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                5
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            832,
+            1216,
+            1
+          ]
+        },
+        {
+          "id": 8,
+          "type": "CLIPTextEncode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "clip",
+              "type": "CLIP",
+              "link": 2
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "widget": {
+                "name": "text"
+              },
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "CONDITIONING",
+              "type": "CONDITIONING",
+              "links": [
+                8
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "a photo of a cat"
+          ]
+        },
+        {
+          "id": 9,
+          "type": "CLIPTextEncode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "clip",
+              "type": "CLIP",
+              "link": 3
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "widget": {
+                "name": "text"
+              },
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "CONDITIONING",
+              "type": "CONDITIONING",
+              "links": [
+                9
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "blurry"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 99
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 4,
+          "origin_slot": 0,
+          "target_id": 3,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 2,
+          "origin_id": 4,
+          "origin_slot": 1,
+          "target_id": 8,
+          "target_slot": 0,
+          "type": "CLIP"
+        },
+        {
+          "id": 3,
+          "origin_id": 4,
+          "origin_slot": 1,
+          "target_id": 9,
+          "target_slot": 0,
+          "type": "CLIP"
+        },
+        {
+          "id": 4,
+          "origin_id": 4,
+          "origin_slot": 2,
+          "target_id": 7,
+          "target_slot": 1,
+          "type": "VAE"
+        },
+        {
+          "id": 5,
+          "origin_id": 5,
+          "origin_slot": 0,
+          "target_id": 3,
+          "target_slot": 3,
+          "type": "LATENT"
+        },
+        {
+          "id": 8,
+          "origin_id": 8,
+          "origin_slot": 0,
+          "target_id": 3,
+          "target_slot": 1,
+          "type": "CONDITIONING"
+        },
+        {
+          "id": 9,
+          "origin_id": 9,
+          "origin_slot": 0,
+          "target_id": 3,
+          "target_slot": 2,
+          "type": "CONDITIONING"
+        },
+        {
+          "id": 20,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 7,
+          "target_slot": 0,
+          "type": "LATENT"
+        },
+        {
+          "id": 99,
+          "origin_id": 7,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {
+          "ckpt_name": "model.safetensors"
+        }
+      },
+      "2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 832,
+          "height": 1216,
+          "batch_size": 1
+        }
+      },
+      "3": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "text": "a photo of a cat",
+          "clip": [
+            "1",
+            1
+          ]
+        }
+      },
+      "4": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "text": "blurry",
+          "clip": [
+            "1",
+            1
+          ]
+        }
+      },
+      "5": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 123456789,
+          "control_after_generate": "randomize",
+          "steps": 20,
+          "cfg": 7.5,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "model": [
+            "1",
+            0
+          ],
+          "positive": [
+            "3",
+            0
+          ],
+          "negative": [
+            "4",
+            0
+          ],
+          "latent_image": [
+            "2",
+            0
+          ]
+        }
+      },
+      "6": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "5",
+            0
+          ],
+          "vae": [
+            "1",
+            2
+          ]
+        }
+      },
+      "7": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "6",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "v04_txt2img",
+    "input": {
+      "version": 0.4,
+      "nodes": [
+        {
+          "id": 4,
+          "type": "CheckpointLoaderSimple",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            },
+            {
+              "name": "CLIP",
+              "type": "CLIP",
+              "links": [
+                2
+              ],
+              "slot_index": 1
+            },
+            {
+              "name": "VAE",
+              "type": "VAE",
+              "links": [
+                3
+              ],
+              "slot_index": 2
+            }
+          ],
+          "widgets_values": [
+            "v04.safetensors"
+          ]
+        },
+        {
+          "id": 8,
+          "type": "CLIPTextEncode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "clip",
+              "type": "CLIP",
+              "link": 2
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "widget": {
+                "name": "text"
+              },
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "CONDITIONING",
+              "type": "CONDITIONING",
+              "links": [
+                4
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "hello"
+          ]
+        },
+        {
+          "id": 3,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": 4
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": 4
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 5
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                6
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            1,
+            "fixed",
+            4,
+            1,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 5,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                5
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            64,
+            64,
+            1
+          ]
+        },
+        {
+          "id": 7,
+          "type": "VAEDecode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "samples",
+              "type": "LATENT",
+              "link": 6
+            },
+            {
+              "name": "vae",
+              "type": "VAE",
+              "link": 3
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                7
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 7
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        [
+          1,
+          4,
+          0,
+          3,
+          0,
+          "MODEL"
+        ],
+        [
+          2,
+          4,
+          1,
+          8,
+          0,
+          "CLIP"
+        ],
+        [
+          3,
+          4,
+          2,
+          7,
+          1,
+          "VAE"
+        ],
+        [
+          4,
+          8,
+          0,
+          3,
+          1,
+          "CONDITIONING"
+        ],
+        [
+          5,
+          5,
+          0,
+          3,
+          3,
+          "LATENT"
+        ],
+        [
+          6,
+          3,
+          0,
+          7,
+          0,
+          "LATENT"
+        ],
+        [
+          7,
+          7,
+          0,
+          901,
+          0,
+          "IMAGE"
+        ]
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {
+          "ckpt_name": "v04.safetensors"
+        }
+      },
+      "2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 64,
+          "height": 64,
+          "batch_size": 1
+        }
+      },
+      "3": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "text": "hello",
+          "clip": [
+            "1",
+            1
+          ]
+        }
+      },
+      "4": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 1,
+          "control_after_generate": "fixed",
+          "steps": 4,
+          "cfg": 1,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "model": [
+            "1",
+            0
+          ],
+          "positive": [
+            "3",
+            0
+          ],
+          "negative": [
+            "3",
+            0
+          ],
+          "latent_image": [
+            "2",
+            0
+          ]
+        }
+      },
+      "5": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "4",
+            0
+          ],
+          "vae": [
+            "1",
+            2
+          ]
+        }
+      },
+      "6": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "5",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "unregistered_inference",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "TotallyUnknownNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "value",
+              "type": "BOOLEAN",
+              "widget": {
+                "name": "value"
+              },
+              "link": null
+            },
+            {
+              "name": "renamed",
+              "type": "INT",
+              "widget": {
+                "name": "actual_name"
+              },
+              "link": null
+            },
+            {
+              "name": "plain_slot",
+              "type": "STRING",
+              "link": 2
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            true,
+            7,
+            "unused?"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "RecordUnknownNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "latent",
+              "type": "LATENT",
+              "link": 3
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": {
+            "alpha": 1,
+            "beta": "two"
+          }
+        },
+        {
+          "id": 3,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                3
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": {
+            "width": 320,
+            "height": 240,
+            "batch_size": 2,
+            "extra_note": "kept"
+          }
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "*"
+        },
+        {
+          "id": 2,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 1,
+          "target_slot": 2,
+          "type": "*"
+        },
+        {
+          "id": 3,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 0,
+          "type": "LATENT"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 320,
+          "height": 240,
+          "batch_size": 2,
+          "extra_note": "kept"
+        }
+      },
+      "2": {
+        "class_type": "RecordUnknownNode",
+        "inputs": {
+          "alpha": 1,
+          "beta": "two",
+          "latent": [
+            "1",
+            0
+          ]
+        }
+      },
+      "3": {
+        "class_type": "TotallyUnknownNode",
+        "inputs": {
+          "value": true,
+          "actual_name": 7,
+          "plain_slot": [
+            "2",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "converted_widget_priority",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "Seed (rgthree)",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "SEED",
+              "type": "INT",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            12345,
+            "fixed"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": null
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 30
+            },
+            {
+              "name": "seed",
+              "type": "INT",
+              "widget": {
+                "name": "seed"
+              },
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                20
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            99999,
+            "randomize",
+            8,
+            1,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                30
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            512,
+            512,
+            1
+          ]
+        },
+        {
+          "id": 4,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": null
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 5
+            },
+            {
+              "name": "seed",
+              "type": "INT",
+              "widget": {
+                "name": "seed"
+              },
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            42,
+            "fixed",
+            8,
+            1,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 4,
+          "type": "INT"
+        },
+        {
+          "id": 30,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 3,
+          "type": "LATENT"
+        },
+        {
+          "id": 5,
+          "origin_id": 5,
+          "origin_slot": 0,
+          "target_id": 4,
+          "target_slot": 3,
+          "type": "LATENT"
+        },
+        {
+          "id": 20,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 5,
+          "target_slot": 0,
+          "type": "LATENT"
+        },
+        {
+          "id": 1,
+          "origin_id": 4,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "LATENT"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "Seed (rgthree)",
+        "inputs": {
+          "seed": 12345,
+          "control_after_generate": "fixed"
+        }
+      },
+      "2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 512,
+          "height": 512,
+          "batch_size": 1
+        }
+      },
+      "3": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 42,
+          "control_after_generate": "fixed",
+          "steps": 8,
+          "cfg": 1,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "latent_image": [
+            "5",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": [
+            "1",
+            0
+          ],
+          "control_after_generate": "randomize",
+          "steps": 8,
+          "cfg": 1,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "latent_image": [
+            "2",
+            0
+          ]
+        }
+      },
+      "5": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypass_chain_and_wildcard",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 100,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "example.png"
+          ]
+        },
+        {
+          "id": 200,
+          "type": "ImagePassThroughA",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                11
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 300,
+          "type": "AnyPassThroughB",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "anything",
+              "type": "*",
+              "link": 11
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                12
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 400,
+          "type": "ImagePassThroughC",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 12
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                13
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 13
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 100,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 11,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 300,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 12,
+          "origin_id": 300,
+          "origin_slot": 0,
+          "target_id": 400,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 13,
+          "origin_id": 400,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "example.png"
+        }
+      },
+      "5": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypass_multi_channel_and_disabled_endpoint",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 100,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "example.png"
+          ]
+        },
+        {
+          "id": 150,
+          "type": "MaskSource",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MASK",
+              "type": "MASK",
+              "links": [
+                11
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 160,
+          "type": "DisabledSource",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 2,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                14
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "id": 200,
+          "type": "DualChannelNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 10
+            },
+            {
+              "name": "mask",
+              "type": "MASK",
+              "link": 11
+            },
+            {
+              "name": "latent",
+              "type": "LATENT",
+              "link": 14
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                20
+              ],
+              "slot_index": 0
+            },
+            {
+              "name": "MASK",
+              "type": "MASK",
+              "links": [
+                21
+              ],
+              "slot_index": 1
+            },
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                22
+              ],
+              "slot_index": 2
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 20
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "id": 902,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "MASK",
+              "link": 21
+            }
+          ],
+          "outputs": []
+        },
+        {
+          "id": 903,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "LATENT",
+              "link": 22
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 100,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 11,
+          "origin_id": 150,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 1,
+          "type": "MASK"
+        },
+        {
+          "id": 14,
+          "origin_id": 160,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 2,
+          "type": "LATENT"
+        },
+        {
+          "id": 20,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 21,
+          "origin_id": 200,
+          "origin_slot": 1,
+          "target_id": 902,
+          "target_slot": 0,
+          "type": "MASK"
+        },
+        {
+          "id": 22,
+          "origin_id": 200,
+          "origin_slot": 2,
+          "target_id": 903,
+          "target_slot": 0,
+          "type": "LATENT"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "example.png"
+        }
+      },
+      "2": {
+        "class_type": "MaskSource",
+        "inputs": {}
+      },
+      "5": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      },
+      "6": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "2",
+            0
+          ]
+        }
+      },
+      "7": {
+        "class_type": "PreviewImage",
+        "inputs": {}
+      }
+    }
+  },
+  {
+    "name": "subgraph_boundary_and_remap",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "CheckpointLoaderSimple",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "parent.safetensors"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": []
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 2
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 2,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ],
+      "definitions": {
+        "subgraphs": [
+          {
+            "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "version": 1,
+            "name": "Boundary Subgraph",
+            "outputs": [
+              {
+                "id": "o1",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "linkIds": [
+                  22
+                ]
+              }
+            ],
+            "inputs": [
+              {
+                "id": "p1",
+                "name": "model",
+                "type": "MODEL",
+                "linkIds": [
+                  21
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 201,
+                "type": "VAEDecode",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "samples",
+                    "type": "LATENT",
+                    "link": 20
+                  },
+                  {
+                    "name": "vae",
+                    "type": "VAE",
+                    "link": 21
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "IMAGE",
+                    "type": "IMAGE",
+                    "links": [
+                      22
+                    ],
+                    "slot_index": 0
+                  }
+                ]
+              },
+              {
+                "id": 202,
+                "type": "EmptyLatentImage",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "outputs": [
+                  {
+                    "name": "LATENT",
+                    "type": "LATENT",
+                    "links": [
+                      20
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  64,
+                  64,
+                  1
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 20,
+                "origin_id": 202,
+                "origin_slot": 0,
+                "target_id": 201,
+                "target_slot": 0,
+                "type": "LATENT"
+              },
+              {
+                "id": 21,
+                "origin_id": 1,
+                "origin_slot": 0,
+                "target_id": 201,
+                "target_slot": 1,
+                "type": "MODEL"
+              },
+              {
+                "id": 22,
+                "origin_id": 201,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "IMAGE"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "1": {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {
+          "ckpt_name": "parent.safetensors"
+        }
+      },
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "2-2",
+            0
+          ]
+        }
+      },
+      "2-1": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 64,
+          "height": 64,
+          "batch_size": 1
+        }
+      },
+      "2-2": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "2-1",
+            0
+          ],
+          "vae": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "subgraph_unconnected_port_fallback",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "value_2",
+              "type": "BOOLEAN",
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "BOOLEAN",
+              "type": "BOOLEAN",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": []
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 2
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 2,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "BOOLEAN"
+        }
+      ],
+      "definitions": {
+        "subgraphs": [
+          {
+            "id": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+            "version": 1,
+            "name": "Test Subgraph",
+            "inputs": [
+              {
+                "id": "p1",
+                "name": "value_2",
+                "type": "BOOLEAN",
+                "linkIds": [
+                  10
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "id": "o1",
+                "name": "BOOLEAN",
+                "type": "BOOLEAN",
+                "linkIds": [
+                  14
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 101,
+                "type": "PrimitiveBoolean",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "value",
+                    "type": "BOOLEAN",
+                    "widget": {
+                      "name": "value"
+                    },
+                    "link": 10
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "BOOLEAN",
+                    "type": "BOOLEAN",
+                    "links": [
+                      14
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  false
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 10,
+                "origin_id": -10,
+                "origin_slot": 0,
+                "target_id": 101,
+                "target_slot": 0,
+                "type": "BOOLEAN"
+              },
+              {
+                "id": 14,
+                "origin_id": 101,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "BOOLEAN"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1-1",
+            0
+          ]
+        }
+      },
+      "1-1": {
+        "class_type": "PrimitiveBoolean",
+        "inputs": {
+          "value": false
+        }
+      }
+    }
+  },
+  {
+    "name": "nested_loader_bank",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "11111111-2222-3333-4444-555555555555",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": []
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ],
+      "definitions": {
+        "subgraphs": [
+          {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "version": 1,
+            "name": "Outer",
+            "inputs": [],
+            "outputs": [
+              {
+                "id": "o1",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "linkIds": [
+                  103
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 100,
+                "type": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "outputs": [
+                  {
+                    "name": "VAE",
+                    "type": "VAE",
+                    "links": [
+                      102
+                    ],
+                    "slot_index": 0
+                  }
+                ]
+              },
+              {
+                "id": 101,
+                "type": "EmptyLatentImage",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "outputs": [
+                  {
+                    "name": "LATENT",
+                    "type": "LATENT",
+                    "links": [
+                      101
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  512,
+                  512,
+                  1
+                ]
+              },
+              {
+                "id": 102,
+                "type": "VAEDecode",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "samples",
+                    "type": "LATENT",
+                    "link": 101
+                  },
+                  {
+                    "name": "vae",
+                    "type": "VAE",
+                    "link": 102
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "IMAGE",
+                    "type": "IMAGE",
+                    "links": [
+                      103
+                    ],
+                    "slot_index": 0
+                  }
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 101,
+                "origin_id": 101,
+                "origin_slot": 0,
+                "target_id": 102,
+                "target_slot": 0,
+                "type": "LATENT"
+              },
+              {
+                "id": 102,
+                "origin_id": 100,
+                "origin_slot": 0,
+                "target_id": 102,
+                "target_slot": 1,
+                "type": "VAE"
+              },
+              {
+                "id": 103,
+                "origin_id": 102,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "IMAGE"
+              }
+            ]
+          },
+          {
+            "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "version": 1,
+            "name": "ModelBank",
+            "inputs": [],
+            "outputs": [
+              {
+                "id": "o1",
+                "name": "VAE",
+                "type": "VAE",
+                "linkIds": [
+                  201
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 201,
+                "type": "VAELoader",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "outputs": [
+                  {
+                    "name": "VAE",
+                    "type": "VAE",
+                    "links": [
+                      201
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  "vae.safetensors"
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 201,
+                "origin_id": 201,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "VAE"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1-3",
+            0
+          ]
+        }
+      },
+      "1-1-1": {
+        "class_type": "VAELoader",
+        "inputs": {
+          "vae_name": "vae.safetensors"
+        }
+      },
+      "1-2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 512,
+          "height": 512,
+          "batch_size": 1
+        }
+      },
+      "1-3": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "1-2",
+            0
+          ],
+          "vae": [
+            "1-1-1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "special_resize_image_mask",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "ResizeImageMaskNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "scale dimensions",
+            640,
+            480,
+            "center",
+            "area"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "ResizeImageMaskNode",
+        "inputs": {
+          "resize_type": "scale dimensions",
+          "resize_type.width": 640,
+          "resize_type.height": 480,
+          "resize_type.crop": "center",
+          "scale_method": "area"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "special_resize_unknown_branch",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "ResizeImageMaskNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "not-a-branch",
+            1,
+            2,
+            3,
+            "lanczos"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "ResizeImageMaskNode",
+        "inputs": {
+          "resize_type": "scale dimensions",
+          "resize_type.width": 1,
+          "resize_type.height": 2,
+          "resize_type.crop": 3,
+          "scale_method": "lanczos"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "special_power_lora",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "Power Lora Loader (rgthree)",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            {},
+            {
+              "type": "PowerLoraLoaderHeaderWidget"
+            },
+            {
+              "on": false,
+              "lora": "first.safetensors",
+              "strength": 1,
+              "strengthTwo": null
+            },
+            {
+              "on": true,
+              "lora": "second.safetensors",
+              "strength": 0.7,
+              "strengthTwo": 0.25
+            },
+            {},
+            ""
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "MODEL"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "Power Lora Loader (rgthree)",
+        "inputs": {
+          "PowerLoraLoaderHeaderWidget": {
+            "type": "PowerLoraLoaderHeaderWidget"
+          },
+          "lora_1": {
+            "on": false,
+            "lora": "first.safetensors",
+            "strength": 1
+          },
+          "lora_2": {
+            "on": true,
+            "lora": "second.safetensors",
+            "strength": 0.7,
+            "strengthTwo": 0.25
+          },
+          "➕ Add Lora": ""
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "special_sol_current",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "MiniMaxH3ScheduledSolAttentionPatch",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            true,
+            1.3,
+            0.8,
+            "cosine",
+            4096,
+            true,
+            0.2,
+            "exact",
+            true,
+            true,
+            "exact_kv_and_rows",
+            "0-2,-1"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "MODEL"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "MiniMaxH3ScheduledSolAttentionPatch",
+        "inputs": {
+          "enabled": true,
+          "tau_start": 1.3,
+          "tau_end": 0.8,
+          "curve": "cosine",
+          "min_tokens": 4096,
+          "strict": true,
+          "dense_percent": 0.2,
+          "thresh_type": "exact",
+          "int8_qk": true,
+          "int8_pv": true,
+          "sink_conditioning": "exact_kv_and_rows",
+          "dense_blocks": "0-2,-1"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "special_sol_legacy",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "MiniMaxH3ScheduledSolAttentionPatch",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            true,
+            2,
+            0.8,
+            "linear",
+            8192,
+            false,
+            0,
+            "diag",
+            false,
+            "exact_kv",
+            ""
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "MODEL"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "MiniMaxH3ScheduledSolAttentionPatch",
+        "inputs": {
+          "enabled": true,
+          "tau_start": 2,
+          "tau_end": 0.8,
+          "curve": "linear",
+          "min_tokens": 8192,
+          "strict": false,
+          "dense_percent": 0,
+          "thresh_type": "diag",
+          "int8_qk": false,
+          "sink_conditioning": "exact_kv",
+          "dense_blocks": "",
+          "int8_pv": false
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "prompt_defaults_positional",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "PathchSageAttentionKJ",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": []
+        },
+        {
+          "id": 2,
+          "type": "MiniMaxH3TurboLoRA",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "turbo.safetensors",
+            1
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 2
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 2,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "MODEL"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "PathchSageAttentionKJ",
+        "inputs": {
+          "sage_attention": "disabled"
+        }
+      },
+      "2": {
+        "class_type": "MiniMaxH3TurboLoRA",
+        "inputs": {
+          "lora_name": "turbo.safetensors",
+          "strength": 1,
+          "low_vram": false,
+          "model": [
+            "1",
+            0
+          ]
+        }
+      },
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "2",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "unlinked_and_cycle_nodes",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 10,
+          "type": "PrimitiveInt",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "INT",
+              "type": "INT",
+              "links": [
+                99
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            5,
+            "fixed"
+          ]
+        },
+        {
+          "id": 11,
+          "type": "UnlinkedBool",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "BOOLEAN",
+              "type": "BOOLEAN",
+              "links": null,
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            true
+          ]
+        },
+        {
+          "id": 20,
+          "type": "CycleA",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "b",
+              "type": "ANY",
+              "link": 21
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                20
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "a"
+          ]
+        },
+        {
+          "id": 21,
+          "type": "CycleB",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "a",
+              "type": "ANY",
+              "link": 20
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                21
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "b"
+          ]
+        },
+        {
+          "id": 30,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "cycle.png"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 20,
+          "origin_id": 20,
+          "origin_slot": 0,
+          "target_id": 21,
+          "target_slot": 0,
+          "type": "ANY"
+        },
+        {
+          "id": 21,
+          "origin_id": 21,
+          "origin_slot": 0,
+          "target_id": 20,
+          "target_slot": 0,
+          "type": "ANY"
+        },
+        {
+          "id": 1,
+          "origin_id": 30,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "cycle.png"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      },
+      "3": {
+        "class_type": "CycleA",
+        "inputs": {
+          "b": [
+            "4",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "CycleB",
+        "inputs": {
+          "a": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "empty_registry_layout_drops_widgets",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "VHS_LoadVideo",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "video.mp4",
+            "image",
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "VHS_LoadVideo",
+        "inputs": {}
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypassed_seed_widget_fallback",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "Seed (rgthree)",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "SEED",
+              "type": "INT",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            12345,
+            "fixed"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": null
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 30
+            },
+            {
+              "name": "seed",
+              "type": "INT",
+              "widget": {
+                "name": "seed"
+              },
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            99999,
+            "randomize",
+            8,
+            1,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                30
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            512,
+            512,
+            1
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 4,
+          "type": "INT"
+        },
+        {
+          "id": 30,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 3,
+          "type": "LATENT"
+        },
+        {
+          "id": 1,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "LATENT"
+        }
+      ]
+    },
+    "expected": {
+      "2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 512,
+          "height": 512,
+          "batch_size": 1
+        }
+      },
+      "3": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 99999,
+          "control_after_generate": "randomize",
+          "steps": 8,
+          "cfg": 1,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "latent_image": [
+            "2",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "disabled_seed_widget_fallback",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "Seed (rgthree)",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 2,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "SEED",
+              "type": "INT",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            12345,
+            "fixed"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "KSampler",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": null
+            },
+            {
+              "name": "positive",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "negative",
+              "type": "CONDITIONING",
+              "link": null
+            },
+            {
+              "name": "latent_image",
+              "type": "LATENT",
+              "link": 30
+            },
+            {
+              "name": "seed",
+              "type": "INT",
+              "widget": {
+                "name": "seed"
+              },
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            99999,
+            "randomize",
+            8,
+            1,
+            "euler",
+            "normal",
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "type": "EmptyLatentImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "LATENT",
+              "type": "LATENT",
+              "links": [
+                30
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            512,
+            512,
+            1
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 4,
+          "type": "INT"
+        },
+        {
+          "id": 30,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 3,
+          "type": "LATENT"
+        },
+        {
+          "id": 1,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "LATENT"
+        }
+      ]
+    },
+    "expected": {
+      "2": {
+        "class_type": "EmptyLatentImage",
+        "inputs": {
+          "width": 512,
+          "height": 512,
+          "batch_size": 1
+        }
+      },
+      "3": {
+        "class_type": "KSampler",
+        "inputs": {
+          "seed": 99999,
+          "control_after_generate": "randomize",
+          "steps": 8,
+          "cfg": 1,
+          "sampler_name": "euler",
+          "scheduler": "normal",
+          "denoise": 1,
+          "latent_image": [
+            "2",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypass_output_slot_index_lookup",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 100,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "slot-index.png"
+          ]
+        },
+        {
+          "id": 200,
+          "type": "SwappedOutputs",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "MASK",
+              "type": "MASK",
+              "links": [
+                11
+              ],
+              "slot_index": 1
+            },
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                12
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 12
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 100,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 12,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "slot-index.png"
+        }
+      },
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "prompt_default_explicit_widget_preserved",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "PathchSageAttentionKJ",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "auto"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "MiniMaxH3TurboLoRA",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "turbo.safetensors",
+            0.75,
+            true
+          ]
+        },
+        {
+          "id": 3,
+          "type": "MiniMaxH3ScheduledSolAttentionPatch",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 2
+            }
+          ],
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            true,
+            1,
+            0.9,
+            "linear",
+            8192,
+            false,
+            0,
+            "diag",
+            false,
+            true,
+            "exact_kv"
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 3
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 2,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 3,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 3,
+          "origin_id": 3,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "MODEL"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "PathchSageAttentionKJ",
+        "inputs": {
+          "sage_attention": "auto"
+        }
+      },
+      "2": {
+        "class_type": "MiniMaxH3TurboLoRA",
+        "inputs": {
+          "lora_name": "turbo.safetensors",
+          "strength": 0.75,
+          "low_vram": true,
+          "model": [
+            "1",
+            0
+          ]
+        }
+      },
+      "3": {
+        "class_type": "MiniMaxH3ScheduledSolAttentionPatch",
+        "inputs": {
+          "enabled": true,
+          "tau_start": 1,
+          "tau_end": 0.9,
+          "curve": "linear",
+          "min_tokens": 8192,
+          "strict": false,
+          "dense_percent": 0,
+          "thresh_type": "diag",
+          "int8_qk": false,
+          "int8_pv": true,
+          "sink_conditioning": "exact_kv",
+          "dense_blocks": "",
+          "model": [
+            "2",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "3",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypass_exact_preferred_over_wildcard",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 100,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "wild.png"
+          ]
+        },
+        {
+          "id": 101,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                11
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "exact.png"
+          ]
+        },
+        {
+          "id": 200,
+          "type": "DualBypass",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "anything",
+              "type": "*",
+              "link": 10
+            },
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 11
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                12
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 12
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 100,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 11,
+          "origin_id": 101,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 1,
+          "type": "IMAGE"
+        },
+        {
+          "id": 12,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "wild.png"
+        }
+      },
+      "2": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "exact.png"
+        }
+      },
+      "4": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "2",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "bypass_cycle",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 200,
+          "type": "CycleBypassA",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 21
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                20
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 300,
+          "type": "CycleBypassB",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 20
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                21
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 21
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 20,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 300,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 21,
+          "origin_id": 300,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {}
+      }
+    }
+  },
+  {
+    "name": "bypass_unconnected_matching_input",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 200,
+          "type": "ImagePassThrough",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": null
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "expected": {
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {}
+      }
+    }
+  },
+  {
+    "name": "bypass_wildcard_output_no_match",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 100,
+          "type": "LoadImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                10
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "wild-output.png"
+          ]
+        },
+        {
+          "id": 200,
+          "type": "WildcardOutput",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 4,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "image",
+              "type": "IMAGE",
+              "link": 10
+            }
+          ],
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ]
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 10,
+          "origin_id": 100,
+          "origin_slot": 0,
+          "target_id": 200,
+          "target_slot": 0,
+          "type": "IMAGE"
+        },
+        {
+          "id": 1,
+          "origin_id": 200,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "*"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "wild-output.png"
+        }
+      },
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {}
+      }
+    }
+  },
+  {
+    "name": "record_widget_entries_order",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "RecordUnknownNode",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "ANY",
+              "type": "*",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": {
+            "0": "zero",
+            "1": "one",
+            "b": "B",
+            "a": "A"
+          }
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 1
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "*"
+        }
+      ]
+    },
+    "expected": {
+      "1": {
+        "class_type": "RecordUnknownNode",
+        "inputs": {
+          "0": "zero",
+          "1": "one",
+          "b": "B",
+          "a": "A"
+        }
+      },
+      "2": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "1",
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "unlinked_workflow_empty",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "PrimitiveInt",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "INT",
+              "type": "INT",
+              "links": null,
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            5,
+            "fixed"
+          ]
+        }
+      ],
+      "links": []
+    },
+    "expected": {}
+  },
+  {
+    "name": "nested_boundary_input_rewrite",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": 1,
+          "type": "CheckpointLoaderSimple",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "outputs": [
+            {
+              "name": "MODEL",
+              "type": "MODEL",
+              "links": [
+                1
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": [
+            "nested-boundary.safetensors"
+          ]
+        },
+        {
+          "id": 2,
+          "type": "cccccccc-dddd-eeee-ffff-000000000000",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 0,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "model",
+              "type": "MODEL",
+              "link": 1
+            }
+          ],
+          "outputs": [
+            {
+              "name": "IMAGE",
+              "type": "IMAGE",
+              "links": [
+                2
+              ],
+              "slot_index": 0
+            }
+          ],
+          "widgets_values": []
+        },
+        {
+          "id": 901,
+          "type": "PreviewImage",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            200,
+            100
+          ],
+          "flags": {},
+          "order": 1,
+          "mode": 0,
+          "properties": {},
+          "inputs": [
+            {
+              "name": "images",
+              "type": "IMAGE",
+              "link": 2
+            }
+          ],
+          "outputs": []
+        }
+      ],
+      "links": [
+        {
+          "id": 1,
+          "origin_id": 1,
+          "origin_slot": 0,
+          "target_id": 2,
+          "target_slot": 0,
+          "type": "MODEL"
+        },
+        {
+          "id": 2,
+          "origin_id": 2,
+          "origin_slot": 0,
+          "target_id": 901,
+          "target_slot": 0,
+          "type": "IMAGE"
+        }
+      ],
+      "definitions": {
+        "subgraphs": [
+          {
+            "id": "cccccccc-dddd-eeee-ffff-000000000000",
+            "version": 1,
+            "name": "Outer Boundary",
+            "inputs": [
+              {
+                "id": "po",
+                "name": "model",
+                "type": "MODEL",
+                "linkIds": [
+                  300
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "id": "oo",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "linkIds": [
+                  301
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 200,
+                "type": "dddddddd-eeee-ffff-0000-111111111111",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "model",
+                    "type": "MODEL",
+                    "link": 300
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "IMAGE",
+                    "type": "IMAGE",
+                    "links": [
+                      302
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": []
+              },
+              {
+                "id": 201,
+                "type": "NestedOuterNode",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "image",
+                    "type": "IMAGE",
+                    "link": 302
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "IMAGE",
+                    "type": "IMAGE",
+                    "links": [
+                      301
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  "outer-widget"
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 300,
+                "origin_id": -10,
+                "origin_slot": 0,
+                "target_id": 200,
+                "target_slot": 0,
+                "type": "MODEL"
+              },
+              {
+                "id": 301,
+                "origin_id": 201,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "IMAGE"
+              },
+              {
+                "id": 302,
+                "origin_id": 200,
+                "origin_slot": 0,
+                "target_id": 201,
+                "target_slot": 0,
+                "type": "IMAGE"
+              }
+            ]
+          },
+          {
+            "id": "dddddddd-eeee-ffff-0000-111111111111",
+            "version": 1,
+            "name": "Inner Boundary",
+            "inputs": [
+              {
+                "id": "pi",
+                "name": "model",
+                "type": "MODEL",
+                "linkIds": [
+                  400
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "id": "oi",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "linkIds": [
+                  401
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "id": 210,
+                "type": "NestedInnerNode",
+                "pos": [
+                  0,
+                  0
+                ],
+                "size": [
+                  200,
+                  100
+                ],
+                "flags": {},
+                "order": 0,
+                "mode": 0,
+                "properties": {},
+                "inputs": [
+                  {
+                    "name": "model",
+                    "type": "MODEL",
+                    "link": 400
+                  },
+                  {
+                    "name": "widget_input",
+                    "type": "STRING",
+                    "widget": {
+                      "name": "widget_input"
+                    },
+                    "link": null
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "IMAGE",
+                    "type": "IMAGE",
+                    "links": [
+                      401
+                    ],
+                    "slot_index": 0
+                  }
+                ],
+                "widgets_values": [
+                  "inner-widget"
+                ]
+              }
+            ],
+            "links": [
+              {
+                "id": 400,
+                "origin_id": -10,
+                "origin_slot": 0,
+                "target_id": 210,
+                "target_slot": 0,
+                "type": "MODEL"
+              },
+              {
+                "id": 401,
+                "origin_id": 210,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+                "type": "IMAGE"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "1": {
+        "class_type": "CheckpointLoaderSimple",
+        "inputs": {
+          "ckpt_name": "nested-boundary.safetensors"
+        }
+      },
+      "3": {
+        "class_type": "PreviewImage",
+        "inputs": {
+          "images": [
+            "2-2",
+            0
+          ]
+        }
+      },
+      "2-1-1": {
+        "class_type": "NestedInnerNode",
+        "inputs": {
+          "widget_input": "inner-widget",
+          "model": [
+            "1",
+            0
+          ]
+        }
+      },
+      "2-2": {
+        "class_type": "NestedOuterNode",
+        "inputs": {
+          "image": [
+            "2-1-1",
+            0
+          ]
+        }
+      }
+    }
+  }
+]

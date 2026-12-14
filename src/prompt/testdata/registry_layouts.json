@@ -1,0 +1,6537 @@
+[
+  {
+    "key": "AddLabel",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "AddNoiseToTrackPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "AdvancedNoise",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Any Switch (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "AppendStringsToList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ApplyRifleXRoPE_HunuyanVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ApplyRifleXRoPE_WanVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "AudioConcatenate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "AudioLatentStretch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BBOXToBoundingBoxKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BOOLConstant",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Base64ToConditioning",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BasicGuider",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BasicScheduler",
+    "widgets": [
+      {
+        "name": "scheduler",
+        "label": "Scheduler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "normal"
+      },
+      {
+        "name": "steps",
+        "label": "Steps",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 20
+      },
+      {
+        "name": "denoise",
+        "label": "Denoise",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BatchCLIPSeg",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BatchCropFromMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BatchCropFromMaskAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BatchUncrop",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BatchUncropAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BboxToInt",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BboxVisualize",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "BlockifyMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CFGGuider",
+    "widgets": [
+      {
+        "name": "cfg",
+        "label": "CFG",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 8
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CFGZeroStarAndInit",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPLoader",
+    "widgets": [
+      {
+        "name": "clip_name",
+        "label": "CLIP Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "label": "Type",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "stable_diffusion"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPLoaderGGUF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPTextEncode",
+    "widgets": [
+      {
+        "name": "text",
+        "label": "Text",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPTextEncodeFlux",
+    "widgets": [
+      {
+        "name": "clip_l",
+        "label": "CLIP L Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "t5xxl",
+        "label": "T5XXL Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPTextEncodeFluxUnguided",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CLIPTextEncodeSDXL",
+    "widgets": [
+      {
+        "name": "text_g",
+        "label": "Text (G)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "text_l",
+        "label": "Text (L)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "crop_w",
+        "label": "Crop Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "crop_h",
+        "label": "Crop Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "target_w",
+        "label": "Target Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "target_h",
+        "label": "Target Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "target_width",
+        "label": "Target Width (Generation)",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "target_height",
+        "label": "Target Height (Generation)",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CameraPoseVisualizer",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CheckpointLoader",
+    "widgets": [
+      {
+        "name": "ckpt_name",
+        "label": "Checkpoint Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "ckpt_config_name",
+        "label": "Config Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CheckpointLoaderKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CheckpointLoaderSimple",
+    "widgets": [
+      {
+        "name": "ckpt_name",
+        "label": "Checkpoint Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CheckpointPerturbWeights",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClientImageDownloadNode",
+    "widgets": [
+      {
+        "name": "prefix",
+        "label": "Prefix",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "kaggle_generated"
+      },
+      {
+        "name": "file_format",
+        "label": "File Format",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "PNG"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClientVideoDownloadNode",
+    "widgets": [
+      {
+        "name": "prefix",
+        "label": "Prefix",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "animated"
+      },
+      {
+        "name": "fps",
+        "label": "FPS",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 16
+      },
+      {
+        "name": "quality",
+        "label": "Quality",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 23
+      },
+      {
+        "name": "format",
+        "label": "Format",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "webm"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownModelLoader",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditioning",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditioning2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditioning3",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditioning_AB",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditioning_ABC",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownRegionalConditionings",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownScheduler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownpileModelWanVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ClownsharKSampler_Beta",
+    "widgets": [
+      {
+        "name": "eta",
+        "label": "Eta",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.5
+      },
+      {
+        "name": "sampler_name",
+        "label": "Sampler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "euler"
+      },
+      {
+        "name": "scheduler",
+        "label": "Scheduler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "beta"
+      },
+      {
+        "name": "steps",
+        "label": "Steps",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 30
+      },
+      {
+        "name": "steps_to_run",
+        "label": "Steps to Run",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": -1
+      },
+      {
+        "name": "denoise",
+        "label": "Denoise",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "cfg",
+        "label": "CFG",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 5.5
+      },
+      {
+        "name": "seed",
+        "label": "Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "control_after_generate",
+        "label": "Control After Generate",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "randomize"
+      },
+      {
+        "name": "sampler_mode",
+        "label": "Sampler Mode",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "standard"
+      },
+      {
+        "name": "bongmath",
+        "label": "Bong Math",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": true
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ColorMatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ColorMatchV2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ColorToMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ComfyMathExpression",
+    "widgets": [
+      {
+        "name": "expression",
+        "label": "Expression",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "a + b"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ComfySwitchNode",
+    "widgets": [
+      {
+        "name": "switch",
+        "label": "Switch",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CondPassThrough",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Conditioning Recast FP64",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningAdd",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningAverageScheduler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningBatch4",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningBatch8",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningCombine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningDownsample (T5)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningMultiCombine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningMultiply",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningOrthoCollin",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningSetMaskAndCombine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningSetMaskAndCombine3",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningSetMaskAndCombine4",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningSetMaskAndCombine5",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningSetTimestepRange",
+    "widgets": [
+      {
+        "name": "start",
+        "label": "Start",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "end",
+        "label": "End",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningToBase64",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningTruncate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningZeroAndTruncate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConditioningZeroOut",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ConsolidateMasksKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Constant Scheduler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context Big (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context Merge (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context Merge Big (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context Switch (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Context Switch Big (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ContextWindowsVisualizerKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateAudioMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateFadeMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateFadeMaskAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateFluidMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateGradientFromCoords",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateGradientMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateMagicMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateShapeImageOnPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateShapeMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateShapeMaskOnPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateTextMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateTextOnPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CreateVoronoiMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CrossAttn_EraseReplace_HiDream",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CrossFadeImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CrossFadeImagesMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CustomControlNetWeightsFluxFromList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CustomSigmas",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "CutAndDragOnPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DecodeAndSaveVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DiTBlockLoraLoader",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DifferentialDiffusionAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DiffusionModelLoaderKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DiffusionModelSelector",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Display Any (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Display Int (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DownloadAndLoadCLIPSeg",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DrawMaskOnImage",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DualCLIPLoader",
+    "widgets": [
+      {
+        "name": "clip_name1",
+        "label": "CLIP Name 1",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "clip_name2",
+        "label": "CLIP Name 2",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "type",
+        "label": "Type",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "sdxl"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DualCLIPLoaderGGUF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "DummyOut",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Dynamic Context (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Dynamic Context Switch (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EasyCache",
+    "widgets": [
+      {
+        "name": "reuse_threshold",
+        "label": "Reuse Threshold",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.2
+      },
+      {
+        "name": "start_percent",
+        "label": "Start Percent",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.15
+      },
+      {
+        "name": "end_percent",
+        "label": "End Percent",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.95
+      },
+      {
+        "name": "verbose",
+        "label": "Verbose",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyFlux2LatentImage",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLTXVLatentVideo",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 768
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "length",
+        "label": "Length",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 97
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentAudio",
+    "widgets": [
+      {
+        "name": "seconds",
+        "label": "Duration (seconds)",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "sample_rate",
+        "label": "Sample Rate",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 44100
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentImage",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentImage64",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentImageCustom",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentImageCustomPresets",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptyLatentImagePresets",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EmptySD3LatentImage",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EncodeVideoComponents",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "EndRecordCUDAMemoryHistory",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Fast Groups Muter (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FastPreview",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FastPreviewBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Film Grain",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FilterZeroMasksAndCorrespondingImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FlipSigmasAdjusted",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FloatConstant",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FloatToMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FloatToSigmas",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FluxBlockLoraSelect",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FluxGuidanceDisable",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FluxLoader",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "FluxOrthoCFGPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frame Select",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frame Select Latent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frame Select Latent Raw",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Concat",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Concat Latent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Concat Latent Raw",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Concat Masks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Latent ReverseOrder",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Masks Uninterpolate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Masks ZeroOut",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Slice",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Slice Latent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frames Slice Latent Raw",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frequency Separation Hard Light",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frequency Separation Hard Light LAB",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Frequency Separation Linear Light",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GGUFLoaderKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GLIGENTextBoxApplyBatchCoords",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GenerateNoise",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetImageRangeFromBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetImageSize",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetImageSizeAndCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetImagesFromBatchIndexed",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetLatentRangeFromBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetLatentSizeAndCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetLatentsFromBatchIndexed",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetMaskSizeAndCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetPreviewOverrideFramesKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GetTrackRange",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GradientToFloat",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "GrowMaskWithBlur",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "HDRPreviewKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "HunyuanVideoBlockLoraSelect",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "HunyuanVideoEncodeKeyframesToCond",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "INTConstant",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Ideogram4OptimizationsKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Ideogram4PromptBuilderKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Channels LAB",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Comparer (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Crop Location Exact",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Gaussian Blur",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Get Color Swatches",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Grain Add",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Inset Crop (rgthree)",
+    "widgets": [
+      {
+        "name": "measurement",
+        "label": "Measurement",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "Pixels"
+      },
+      {
+        "name": "left",
+        "label": "Left",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "right",
+        "label": "Right",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "top",
+        "label": "Top",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "bottom",
+        "label": "Bottom",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Median Blur",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Pair Split",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Repeat Tile To Size",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Resize (rgthree)",
+    "widgets": [
+      {
+        "name": "measurement",
+        "label": "Measurement",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "Pixels"
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "fit",
+        "label": "Fit",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "crop"
+      },
+      {
+        "name": "method",
+        "label": "Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "nearest-exact"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image Sharpen FS",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Image or Latent Size (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageAddMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageAndMaskPreview",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchExtendWithOverlap",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchFilter",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchJoinWithTransition",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchRepeatInterleaving",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageBatchTestPattern",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageConcanate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageConcatFromBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageConcatMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageCropByMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageCropByMaskAndResize",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageCropByMaskBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageFromBatch",
+    "widgets": [
+      {
+        "name": "batch_index",
+        "label": "Batch Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "length",
+        "label": "Length",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageGrabPIL",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageGridComposite2x2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageGridComposite3x3",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageGridtoBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageInvert",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageNoiseAugmentation",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageNormalize_Neg1_To_1",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImagePadForOutpaintMasked",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImagePadForOutpaintTargetSize",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImagePadKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImagePass",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImagePrepForICLora",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageResize",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "interpolation",
+        "label": "Interpolation",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "lanczos"
+      },
+      {
+        "name": "method",
+        "label": "Resize Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "stretch"
+      },
+      {
+        "name": "antialias",
+        "label": "Antialias",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": true
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageResizeKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageResizeKJv2",
+    "widgets": [
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "upscale_method",
+        "label": "Upscale Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "nearest-exact"
+      },
+      {
+        "name": "keep_proportion",
+        "label": "Keep Proportion",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "stretch"
+      },
+      {
+        "name": "pad_color",
+        "label": "Pad Color",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "0, 0, 0"
+      },
+      {
+        "name": "crop_position",
+        "label": "Crop Position",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "center"
+      },
+      {
+        "name": "divisible_by",
+        "label": "Divisible By",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 2
+      },
+      {
+        "name": "device",
+        "label": "Device",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "cpu"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageScale",
+    "widgets": [
+      {
+        "name": "upscale_method",
+        "label": "Upscale Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "nearest-exact"
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "crop",
+        "label": "Crop",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "center"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageScaleBy",
+    "widgets": [
+      {
+        "name": "upscale_method",
+        "label": "Upscale Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "nearest-exact"
+      },
+      {
+        "name": "scale_by",
+        "label": "Scale Factor",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageSharpenKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageTensorList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageToMask",
+    "widgets": [
+      {
+        "name": "channel",
+        "label": "Channel",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "red"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageTransformByNormalizedAmplitude",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageTransformKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageUncropByMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ImageUpscaleWithModelBatched",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "InjectNoiseToLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "InsertImageBatchByIndexes",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "InsertImagesToBatchIndexed",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "InsertLatentToIndexed",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "InterpolateCoords",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "JoinStringMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "JoinStrings",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "KSampler",
+    "widgets": [
+      {
+        "name": "seed",
+        "label": "Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "control_after_generate",
+        "label": "Control After Generate",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "randomize"
+      },
+      {
+        "name": "steps",
+        "label": "Steps",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 20
+      },
+      {
+        "name": "cfg",
+        "label": "CFG",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 8
+      },
+      {
+        "name": "sampler_name",
+        "label": "Sampler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "euler"
+      },
+      {
+        "name": "scheduler",
+        "label": "Scheduler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "normal"
+      },
+      {
+        "name": "denoise",
+        "label": "Denoise",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "KSampler Config (rgthree)",
+    "widgets": [
+      {
+        "name": "steps_total",
+        "label": "Steps",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 30
+      },
+      {
+        "name": "refiner_step",
+        "label": "Refiner Step",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 24
+      },
+      {
+        "name": "cfg",
+        "label": "CFG",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 8
+      },
+      {
+        "name": "sampler_name",
+        "label": "Sampler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "euler"
+      },
+      {
+        "name": "scheduler",
+        "label": "Scheduler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "normal"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "KSamplerAdvanced",
+    "widgets": [
+      {
+        "name": "noise_seed",
+        "label": "Noise Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "control_after_generate",
+        "label": "Control After Generate",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "randomize"
+      },
+      {
+        "name": "steps",
+        "label": "Steps",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 20
+      },
+      {
+        "name": "cfg",
+        "label": "CFG",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 8
+      },
+      {
+        "name": "sampler_name",
+        "label": "Sampler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "euler"
+      },
+      {
+        "name": "scheduler",
+        "label": "Scheduler",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "normal"
+      },
+      {
+        "name": "denoise",
+        "label": "Denoise",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "start_at_step",
+        "label": "Start Step",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "end_at_step",
+        "label": "End Step",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "return_with_leftover_noise",
+        "label": "Return with Leftover Noise",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "disable"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "KSamplerSelect",
+    "widgets": [
+      {
+        "name": "sampler_name",
+        "label": "Sampler Name",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "euler"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Krea2EditGroundedEncode",
+    "widgets": [
+      {
+        "name": "prompt",
+        "label": "Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "grounding_px",
+        "label": "Grounding Resolution",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 768
+      },
+      {
+        "name": "system_prompt",
+        "label": "System Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Krea2EditModelPatch",
+    "widgets": [
+      {
+        "name": "ref_boost",
+        "label": "Ref Boost",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "ref_boost_a",
+        "label": "Ref Boost A (Scene)",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "fit_mode",
+        "label": "Fit Mode",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "fit"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Krea2PromptWeight",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2AttentionTunerPatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2AudioLatentNormalizingSampling",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2BlockLoraSelect",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2LoraLoaderAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2MemoryEfficientSageAttentionPatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2SamplingPreviewOverride",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTX2_NAG",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXAVTextEncoderLoader",
+    "widgets": [
+      {
+        "name": "text_encoder",
+        "label": "Text Encoder",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "ckpt_name",
+        "label": "Checkpoint Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "device",
+        "label": "Device",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "default"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVAddGuideMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVAddGuidesFromBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVAudioVAEDecode",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVAudioVAELoader",
+    "widgets": [
+      {
+        "name": "ckpt_name",
+        "label": "Checkpoint Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVAudioVideoMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVChunkFeedForward",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVConcatAVLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVConditioning",
+    "widgets": [
+      {
+        "name": "frame_rate",
+        "label": "Frame Rate",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 25
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVEmptyLatentAudio",
+    "widgets": [
+      {
+        "name": "frames_number",
+        "label": "Frames Number",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 97
+      },
+      {
+        "name": "frame_rate",
+        "label": "Frame Rate",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 25
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVEnhanceAVideoKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVImgToVideoInplace",
+    "widgets": [
+      {
+        "name": "strength",
+        "label": "Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "bypass",
+        "label": "Bypass",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVImgToVideoInplaceKJ",
+    "widgets": [
+      {
+        "name": "num_images",
+        "label": "Number of Images",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "1"
+      },
+      {
+        "name": "num_images.strength_1",
+        "label": "Image 1 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_1",
+        "label": "Image 1 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_2",
+        "label": "Image 2 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_2",
+        "label": "Image 2 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_3",
+        "label": "Image 3 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_3",
+        "label": "Image 3 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_4",
+        "label": "Image 4 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_4",
+        "label": "Image 4 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_5",
+        "label": "Image 5 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_5",
+        "label": "Image 5 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_6",
+        "label": "Image 6 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_6",
+        "label": "Image 6 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_7",
+        "label": "Image 7 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_7",
+        "label": "Image 7 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_8",
+        "label": "Image 8 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_8",
+        "label": "Image 8 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_9",
+        "label": "Image 9 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_9",
+        "label": "Image 9 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_10",
+        "label": "Image 10 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_10",
+        "label": "Image 10 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_11",
+        "label": "Image 11 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_11",
+        "label": "Image 11 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_12",
+        "label": "Image 12 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_12",
+        "label": "Image 12 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_13",
+        "label": "Image 13 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_13",
+        "label": "Image 13 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_14",
+        "label": "Image 14 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_14",
+        "label": "Image 14 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_15",
+        "label": "Image 15 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_15",
+        "label": "Image 15 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_16",
+        "label": "Image 16 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_16",
+        "label": "Image 16 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_17",
+        "label": "Image 17 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_17",
+        "label": "Image 17 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_18",
+        "label": "Image 18 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_18",
+        "label": "Image 18 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_19",
+        "label": "Image 19 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_19",
+        "label": "Image 19 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "num_images.strength_20",
+        "label": "Image 20 Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "num_images.index_20",
+        "label": "Image 20 Index",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVLatentUpsampler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVPreprocess",
+    "widgets": [
+      {
+        "name": "img_compression",
+        "label": "Image Compression",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 35
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LTXVSeparateAVLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Batcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Channels From To",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Clear State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent CropGuides State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Display State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Extract State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Get Channel Means",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Match Channelwise",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Normalize Channels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Replace State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Transfer State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent TrimVideo State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent Upscale State Info",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent to Cuda",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Latent to RawX",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentBatch_channels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentBatch_channels_16",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentComposite",
+    "widgets": [
+      {
+        "name": "x",
+        "label": "X",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "y",
+        "label": "Y",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "feather",
+        "label": "Feather",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentCrossFadeAutoConcat",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentInpaintTTM",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentMotionRetime",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentMotionSharpener",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoiseBatch_fractal",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoiseBatch_gaussian",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoiseBatch_gaussian_channels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoiseBatch_perlin",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoiseList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentNoised",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentPhaseMagnitude",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentPhaseMagnitudeMultiply",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentPhaseMagnitudeOffset",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentPhaseMagnitudePower",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentTemporalInpainter",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentTemporalUpsampler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentUpscale",
+    "widgets": [
+      {
+        "name": "upscale_method",
+        "label": "Upscale Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "nearest-exact"
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "crop",
+        "label": "Crop",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "disabled"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentUpscaleModelLoader",
+    "widgets": [
+      {
+        "name": "model_name",
+        "label": "Model Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LatentUpscaleWithVAE",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LayerPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LazySwitchKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LeapfusionHunyuanI2VPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Linear Quadratic Advanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoadAndResizeImage",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoadImage",
+    "widgets": [
+      {
+        "name": "image",
+        "label": "Image",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "upload",
+        "label": "Upload",
+        "widgetType": "IMAGEUPLOAD",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoadImagesFromFolderKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoadVideosFromFolder",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Lora Loader Stack (rgthree)",
+    "widgets": [
+      {
+        "name": "lora_01",
+        "label": "LoRA 1",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_01",
+        "label": "Strength 1",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "lora_02",
+        "label": "LoRA 2",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_02",
+        "label": "Strength 2",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "lora_03",
+        "label": "LoRA 3",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_03",
+        "label": "Strength 3",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "lora_04",
+        "label": "LoRA 4",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_04",
+        "label": "Strength 4",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoraExtractKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoraLoader",
+    "widgets": [
+      {
+        "name": "lora_name",
+        "label": "LoRA Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_model",
+        "label": "Model Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "strength_clip",
+        "label": "CLIP Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoraLoaderModelOnly",
+    "widgets": [
+      {
+        "name": "lora_name",
+        "label": "LoRA Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength_model",
+        "label": "Model Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "LoraReduceRankKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ManualSigmas",
+    "widgets": [
+      {
+        "name": "sigmas",
+        "label": "Sigmas",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "1, 0.5"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Mask Bounding Box Aspect Ratio",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Mask Sketch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskBatchMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskEdge",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskFloatToBoolean",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskOrImageToWeight",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskToImage",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MaskToggle",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Masks From Color Swatches",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Masks From Colors",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Masks Unpack 16",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Masks Unpack 4",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Masks Unpack 8",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MergeImageChannels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MiniMaxH3ImageToVideo",
+    "widgets": [
+      {
+        "name": "prompt",
+        "label": "Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1344
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 768
+      },
+      {
+        "name": "length",
+        "label": "Length",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 124
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MiniMaxH3ScheduledSolAttentionPatch",
+    "widgets": [
+      {
+        "name": "enabled",
+        "label": "Enabled",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": true
+      },
+      {
+        "name": "tau_start",
+        "label": "Tau Start",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 2
+      },
+      {
+        "name": "tau_end",
+        "label": "Tau End",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.8
+      },
+      {
+        "name": "curve",
+        "label": "Curve",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "linear"
+      },
+      {
+        "name": "min_tokens",
+        "label": "Min Tokens",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 8192
+      },
+      {
+        "name": "strict",
+        "label": "Strict",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "dense_percent",
+        "label": "Dense Percent",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "thresh_type",
+        "label": "Threshold Type",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "diag"
+      },
+      {
+        "name": "int8_qk",
+        "label": "INT8 QK",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "int8_pv",
+        "label": "INT8 PV",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "sink_conditioning",
+        "label": "Sink Conditioning",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "exact_kv"
+      },
+      {
+        "name": "dense_blocks",
+        "label": "Dense Blocks",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [
+      {
+        "name": "int8_pv",
+        "value": false
+      },
+      {
+        "name": "dense_blocks",
+        "value": ""
+      }
+    ],
+    "serializer": "SolAttention",
+    "widgetLabel": null
+  },
+  {
+    "key": "MiniMaxH3SigmaShift",
+    "widgets": [
+      {
+        "name": "shift_video",
+        "label": "Shift Video",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 12
+      },
+      {
+        "name": "shift_audio",
+        "label": "Shift Audio",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 3
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MiniMaxH3TurboLoRA",
+    "widgets": [
+      {
+        "name": "lora_name",
+        "label": "LoRA Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "strength",
+        "label": "Strength",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "low_vram",
+        "label": "Low VRAM",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [
+      {
+        "name": "low_vram",
+        "value": false
+      }
+    ],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "MiniMaxH3TurboSampler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelMemoryUsageFactorOverride",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelMemoryUseReportPatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelPassThrough",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelPatchTorchSettings",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelPreviewOverrideKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelSamplingAdvancedResolution",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelSamplingFlux",
+    "widgets": [
+      {
+        "name": "max_shift",
+        "label": "Max Shift",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "base_shift",
+        "label": "Base Shift",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      },
+      {
+        "name": "height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1024
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelSaveKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ModelTimestepPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "NABLA_AttentionKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "NormalizedAmplitudeToFloatList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "NormalizedAmplitudeToMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "OffsetMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "OffsetMaskByNormalizedAmplitude",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PadImageBatchInterleaved",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PatchFlashAttentionKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PathchSageAttentionKJ",
+    "widgets": [
+      {
+        "name": "sage_attention",
+        "label": "Sage Attention",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "disabled"
+      },
+      {
+        "name": "allow_compile",
+        "label": "Allow Compile",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [
+      {
+        "name": "sage_attention",
+        "value": "disabled"
+      }
+    ],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PiDColorBiasCorrection",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PlaySoundKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PlotCoordinates",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PointsEditor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Power Lora Loader (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": "PowerLora",
+    "widgetLabel": "PowerLora"
+  },
+  {
+    "key": "Power Primitive (rgthree)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Power Prompt (rgthree)",
+    "widgets": [
+      {
+        "name": "prompt",
+        "label": "Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Power Prompt - Simple (rgthree)",
+    "widgets": [
+      {
+        "name": "prompt",
+        "label": "Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Power Puter (rgthree)",
+    "widgets": [
+      {
+        "name": "code",
+        "label": "Code",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "outputs",
+        "label": "Outputs",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "STRING"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PrepForUnsampling",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PreviewAnimation",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PreviewAny",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PreviewImage",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PreviewImageOrMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PreviewLatentNoiseMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PrimitiveBoolean",
+    "widgets": [
+      {
+        "name": "value",
+        "label": "Value",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PrimitiveFloat",
+    "widgets": [
+      {
+        "name": "value",
+        "label": "Value",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PrimitiveInt",
+    "widgets": [
+      {
+        "name": "value",
+        "label": "Value",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "PrimitiveStringMultiline",
+    "widgets": [
+      {
+        "name": "value",
+        "label": "Value",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "QuadrupleCLIPLoaderGGUF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RandomImageFromBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RandomNoise",
+    "widgets": [
+      {
+        "name": "noise_seed",
+        "label": "Noise Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReAuraPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReAuraPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReChromaPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReChromaPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReFluxPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReFluxPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReHiDreamPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReHiDreamPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReLTXVPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReLTXVPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReReduxPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReSD35Patcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReSD35PatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReSDPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReWanPatcher",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReWanPatcherAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReferenceLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RemapImageRange",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RemapMaskRange",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RemoteImageLoader",
+    "widgets": [
+      {
+        "name": "url",
+        "label": "URL",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "timeout",
+        "label": "Timeout",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 30
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReplaceImagesInBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ResizeImageMaskNode",
+    "widgets": [
+      {
+        "name": "resize_type",
+        "label": "Resize Type",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "scale dimensions"
+      },
+      {
+        "name": "resize_type.width",
+        "label": "Width",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "resize_type.height",
+        "label": "Height",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "resize_type.crop",
+        "label": "Crop",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "center"
+      },
+      {
+        "name": "scale_method",
+        "label": "Scale Method",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "area"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": "ResizeImageMask",
+    "widgetLabel": "ResizeImageMask"
+  },
+  {
+    "key": "ResizeMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ResolutionSelector",
+    "widgets": [
+      {
+        "name": "aspect_ratio",
+        "label": "Aspect Ratio",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "1:1 (Square)"
+      },
+      {
+        "name": "megapixels",
+        "label": "Megapixels",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      },
+      {
+        "name": "multiple",
+        "label": "Multiple",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 8
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ReverseImageBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "RoundMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SD35Loader",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SDXL Empty Latent Image (rgthree)",
+    "widgets": [
+      {
+        "name": "dimensions",
+        "label": "Dimensions",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "1024 x 1024"
+      },
+      {
+        "name": "clip_scale",
+        "label": "CLIP Scale",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 2
+      },
+      {
+        "name": "batch_size",
+        "label": "Batch Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SDXL Power Prompt - Positive (rgthree)",
+    "widgets": [
+      {
+        "name": "prompt_g",
+        "label": "Text (G)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "prompt_l",
+        "label": "Text (L)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SDXL Power Prompt - Simple / Negative (rgthree)",
+    "widgets": [
+      {
+        "name": "prompt_g",
+        "label": "Text (G)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "prompt_l",
+        "label": "Text (L)",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SV3D_BatchSchedule",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SamplerCustom",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SamplerCustomAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SamplerSelfRefineVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SaveImage",
+    "widgets": [
+      {
+        "name": "filename_prefix",
+        "label": "Filename Prefix",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "ComfyUI"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SaveImageKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SaveImageWithAlpha",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SaveStringKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ScaleBatchPromptSchedule",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ScheduledCFGGuidance",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ScreencapStream",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Screencap_mss",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Seed (rgthree)",
+    "widgets": [
+      {
+        "name": "seed",
+        "label": "Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "control_after_generate",
+        "label": "Control After Generate",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "randomize"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SeedGenerator",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SeparateMasks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ServerMemoryImageNode",
+    "widgets": [
+      {
+        "name": "cache_key",
+        "label": "Cache Key",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "image_1"
+      },
+      {
+        "name": "operation",
+        "label": "Operation",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "retrieve"
+      },
+      {
+        "name": "remote_url",
+        "label": "Remote URL",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "upload_data",
+        "label": "Upload Data",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Set Precision",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Set Precision Advanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Set Precision Universal",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SetImageSize",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SetImageSizeWithScale",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SetLatentNoiseMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SetShakkerLabsUnionControlNetType",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "ShuffleImageBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Abs",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas AdaptiveNoiseFloor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas AdaptiveStep",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Add",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Append",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ArcCosine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ArcSine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ArcTangent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Attractor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas CNFInverse",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas CatmullRom",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Chaos",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Cleanup",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas CollatzIteration",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Concat",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ConwaySequence",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Count",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas CrossProduct",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas DeleteBelowFloor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas DeleteDuplicates",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas DotProduct",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Easing",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Fmod",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Frac",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas From Text",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas GammaBeta",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Gaussian",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas GaussianCDF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas GilbreathSequence",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas HarmonicDecay",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Hyperbolic",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas If",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas InvLerp",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Iteration Karras",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Iteration Polyexp",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas KernelSmooth",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas LambertW",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas LangevinDynamics",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Lerp",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas LinearSine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Logarithm2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Math1",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Math3",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Modulus",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Mult",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Noise Inversion",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas NormalizingFlows",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Pad",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Percentile",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas PersistentHomology",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Power",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas QuantileNorm",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Quotient",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ReactionDiffusion",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Recast",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Resample",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Rescale",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas RiemannianFlow",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas SetFloor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Sigmoid",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas SmoothStep",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Split",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Split Value",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas SquareRoot",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Start",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas StepwiseMultirate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas TimeStep",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Truncate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Unpad",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas Variance Floor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas ZetaEta",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas2 Add",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sigmas2 Mult",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SigmasPreview",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SigmasSchedulePreview",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SigmasToFloat",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SimpleCalculatorKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SkipLayerGuidanceWanVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Sleep",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SomethingToString",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SoundReactive",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SplineEditor",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SplitBboxes",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "SplitImageChannels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StableCascade_StageB_Conditioning64",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StableCascade_StageC_VAEEncode_Exact",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StableZero123_BatchSchedule",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StartRecordCUDAMemoryHistory",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StringConcatenate",
+    "widgets": [
+      {
+        "name": "string_a",
+        "label": "String A",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "string_b",
+        "label": "String B",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "delimiter",
+        "label": "Delimiter",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StringConstant",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StringConstantMultiline",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StringToFloatList",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StyleModelApplyAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "StyleModelApplyStyle",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Superprompt",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Tan Scheduler",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Tan Scheduler 2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Tan Scheduler 2 Simple",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TemporalCrossAttnMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TemporalMaskGenerator",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TemporalSplitAttnMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TemporalSplitAttnMask (Midframe)",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TemporaryImagePreview",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextBox1",
+    "widgets": [
+      {
+        "name": "text1",
+        "label": "Text 1",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextBox2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextBox3",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextBoxConcatenate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextConcatenate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextGenerate",
+    "widgets": [
+      {
+        "name": "prompt",
+        "label": "Prompt",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      },
+      {
+        "name": "max_length",
+        "label": "Max Length",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "sampling_mode",
+        "label": "Sampling Mode",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "on"
+      },
+      {
+        "name": "sampling_mode.temperature",
+        "label": "Temperature",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.7
+      },
+      {
+        "name": "sampling_mode.top_k",
+        "label": "Top K",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 64
+      },
+      {
+        "name": "sampling_mode.top_p",
+        "label": "Top P",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.95
+      },
+      {
+        "name": "sampling_mode.min_p",
+        "label": "Min P",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0.05
+      },
+      {
+        "name": "sampling_mode.repetition_penalty",
+        "label": "Repetition Penalty",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1.05
+      },
+      {
+        "name": "sampling_mode.seed",
+        "label": "Seed",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "sampling_mode.presence_penalty",
+        "label": "Presence Penalty",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "thinking",
+        "label": "Thinking",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": false
+      },
+      {
+        "name": "use_default_template",
+        "label": "Use Default Template",
+        "widgetType": "BOOLEAN",
+        "hasDefault": true,
+        "default": true
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextLoadFile",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextShuffle",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextShuffleAndTruncate",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TextTruncateTokens",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TimerNodeKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileControlNet",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelAura",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelFluxAdv",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelFluxAdvancedV2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelSD35",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModelWanVideoV2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileModels",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TorchCompileVAE",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TransitionImagesInBatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TransitionImagesMulti",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "TripleCLIPLoaderGGUF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UNETLoader",
+    "widgets": [
+      {
+        "name": "unet_name",
+        "label": "Model Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "weight_dtype",
+        "label": "Weight Type",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "default"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UNetSave",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UnetLoaderGGUF",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UnetLoaderGGUFAdvanced",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UniversalDataToAudioVideo",
+    "widgets": [
+      {
+        "name": "data_uri",
+        "label": "Data URI",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "UniversalDataToImage",
+    "widgets": [
+      {
+        "name": "data_uri",
+        "label": "Data URI",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": ""
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEDecode",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEDecodeAudio",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEDecodeLoopKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEDecodeTiled",
+    "widgets": [
+      {
+        "name": "tile_size",
+        "label": "Tile Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "overlap",
+        "label": "Overlap",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 64
+      },
+      {
+        "name": "temporal_size",
+        "label": "Temporal Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 64
+      },
+      {
+        "name": "temporal_overlap",
+        "label": "Temporal Overlap",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 8
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEEncode",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEEncodeTiled",
+    "widgets": [
+      {
+        "name": "tile_size",
+        "label": "Tile Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 512
+      },
+      {
+        "name": "overlap",
+        "label": "Overlap",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 64
+      },
+      {
+        "name": "temporal_size",
+        "label": "Temporal Size",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 64
+      },
+      {
+        "name": "temporal_overlap",
+        "label": "Temporal Overlap",
+        "widgetType": "INT",
+        "hasDefault": true,
+        "default": 8
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAELoader",
+    "widgets": [
+      {
+        "name": "vae_name",
+        "label": "VAE Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAELoaderKJ",
+    "widgets": [
+      {
+        "name": "vae_name",
+        "label": "VAE Name",
+        "widgetType": "COMBO",
+        "hasDefault": false,
+        "default": null
+      },
+      {
+        "name": "device",
+        "label": "Device",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "main_device"
+      },
+      {
+        "name": "weight_dtype",
+        "label": "Weight Dtype",
+        "widgetType": "COMBO",
+        "hasDefault": true,
+        "default": "bf16"
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEMergeKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VAEStyleTransferLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_AudioToVHSAudio",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_BatchManager",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_DuplicateImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_DuplicateLatents",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_DuplicateMasks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_GetImageCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_GetLatentCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_GetMaskCount",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadAudio",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadAudioUpload",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadImagePath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadImagesPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadVideo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadVideoFFmpeg",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadVideoFFmpegPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_LoadVideoPath",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_MergeImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_MergeLatents",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_MergeMasks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_PruneOutputs",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectEveryNthImage",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectEveryNthLatent",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectEveryNthMask",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectFilename",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectLatents",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectLatest",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SelectMasks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SplitImages",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SplitLatents",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_SplitMasks",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_Unbatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VAEDecodeBatched",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VAEEncodeBatched",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VHSAudioToAudio",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VideoCombine",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VideoInfo",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VideoInfoLoaded",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VHS_VideoInfoSource",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VRAM_Debug",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VisualizeCUDAMemoryHistory",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "VisualizeSigmasKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "Wan21BlockLoraSelect",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanChunkFeedForward",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanImageToVideoSVIPro",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanVideoEnhanceAVideoKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanVideoMemoryEfficientSageAttentionPatch",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanVideoNAG",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WanVideoTeaCacheKJ",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WebcamCaptureCV2",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WeightScheduleConvert",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WeightScheduleExtend",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
+    "key": "WidgetToString",
+    "widgets": [],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  }
+]

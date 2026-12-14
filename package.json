@@ -1,0 +1,37 @@
+{
+    "name": "@typecrate/comfy",
+    "version": "1.0.2",
+    "description": "Rust-native ComfyUI workflow/generation control plane: the /v1/comfy server ported from @underload/comfy.",
+    "private": true,
+    "type": "module",
+    "#identity": "npm identity for the Rust crate at packages/typecrate/comfy. Crate name == npm name with @ dropped and / replaced by - (rust/README.md name mapping); the crate version and this version line are pinned together (src/lib.rs::version, asserted by tests/store_workflow.rs). private: true because the artifact is a cargo build inside this repo, not a published package.",
+    "#layout": "Rust-first and native-only: Cargo.toml is a standalone Cargo workspace (explicit [workspace] boundary so the root rust workspace stays untouched, the same shape packages/typecrate/harness uses) with one lib plus the typecrate-comfy-server bin. Artifacts land in the repo-root .rust/target because ../../../.cargo/config.toml sets target-dir; cargo picks that config up by walking up from this directory. The canonical API artifact is copied to comfy-server.swagger.yaml with the listener-port prose changed to 9000/9300/9350; every other operation, route, payload and schema matches the TypeScript original except the documented Rust-only deviations (the chat route, the generation title field and the run-request namePrefix field), which the legacy origin neither serves nor documents.",
+    "#rust": "check / test / lint / build / start are plain cargo (with --locked so Cargo.lock is respected). `verify` is the full gate (fmt:check + lint + test + release build). start ends in a bare `--` so npm's own `--` separator forwards flags to the executable. The bin is the real server: src/bin/server.rs -> src/server.rs -> src/transport.rs; the target name typecrate-comfy-server never changes.",
+    "#serve": "Default topology: gateway 0.0.0.0:9000 (local routes, /run and the exact 307 tier), cloud worker 9300, workflows collection worker 9350. These are the TypeScript origin ports (5000/5300/5350) offset by +4000 so both servers can run concurrently; the 9xxx series also avoids 6000, which browsers refuse as an X11 port. Database root defaults to <repo-parent>/temporary/dump (COMFY_DATABASE_ROOT). The spawner registry is LOADED from the generated @config/vault artifact config/vault/generated/comfy-dashboard.json unless --vault-path/--vault-json (COMFY_VAULT_PATH/COMFY_VAULT_JSON) is supplied; start regenerates it first with `yarn workspace @config/vault export -- --consumer comfy-dashboard` because COMFY_CLOUD_SERVICE_ENDPOINTS changes with the deployment and is never compiled in. --spawner-url/COMFY_SPAWNER_URL sets the operator override. Ctrl-C/SIGTERM shut all listeners down gracefully; --help/--version are supported.",
+    "#parity": "Behavioural spec is packages/underload/comfy/src/server (workflow-*.ts, generation-store.ts, workflow-generate.ts, jobs/preferences.ts, jobs/active-runs.ts, jobs/generation-reconcile.ts) and packages/presource/comfy/src/node/preference-variables.ts. Port decisions and deliberate deviations are recorded in knowledge.md.",
+    "scripts": {
+        "check": "cargo check --all-targets --locked",
+        "test": "cargo test --locked",
+        "lint": "cargo clippy --all-targets --locked -- -D warnings",
+        "fmt": "cargo fmt",
+        "fmt:check": "cargo fmt -- --check",
+        "build": "cargo build --release --locked --bin typecrate-comfy-server",
+        "sync-vault": "yarn workspace @config/vault export -- --consumer comfy-dashboard",
+        "start": "yarn sync-vault && cargo run --bin typecrate-comfy-server --",
+        "verify": "npm run fmt:check && npm run lint && npm run test && npm run build"
+    },
+    "keywords": [
+        "typecrate",
+        "comfy",
+        "comfyui",
+        "rust",
+        "http",
+        "server",
+        "workflow"
+    ],
+    "engines": {
+        "node": ">=18"
+    },
+    "author": "NQQT",
+    "license": "MIT"
+}

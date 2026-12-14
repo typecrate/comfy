@@ -1,0 +1,16 @@
+{
+  "extractedAt": "2026-12-06",
+  "source": "packages/presource/comfy/src/node/node-registry/index.ts",
+  "canonicalSha256": "ae22af52b6bb4804257ef3696d8891df4b843628adf7c37a81eda5ec8472d4e1",
+  "nodeTypeCount": 625,
+  "widgetCount": 294,
+  "serializerKeys": [
+    "MiniMaxH3ScheduledSolAttentionPatch",
+    "Power Lora Loader (rgthree)",
+    "ResizeImageMaskNode"
+  ],
+  "labelKeys": [
+    "Power Lora Loader (rgthree)",
+    "ResizeImageMaskNode"
+  ]
+}

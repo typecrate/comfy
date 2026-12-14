@@ -1,0 +1,2549 @@
+# ---------------------------------------------------------------------------
+# Underload Comfy - REST + media contract
+#
+# Codegrounded sources this document is read off (it describes the build, not a wish):
+#   src/server/endpoints/workflows/service-route*.ts    - route table (methods, paths, ports)
+#   src/server/endpoints/workflows/workflow-list.ts     - workflow list + search
+#   src/server/endpoints/workflows/workflow-create.ts   - workflow create, meta extraction
+#   src/server/endpoints/workflows/workflow-get.ts      - full workflow read
+#   src/server/endpoints/workflows/workflow-patch.ts    - workflow partial update
+#   src/server/endpoints/workflows/workflow-delete.ts   - workflow folder delete
+#   src/server/endpoints/workflows/workflow-generate.ts - generation list/create/get/update/delete
+#   src/server/endpoints/workflows/generation-store.ts  - generation record shape, phases, assets
+#   src/server/endpoints/workflows/workflow-log.ts      - .log trail read/synthesis/truncation
+#   src/server/endpoints/workflows/workflow-result.ts   - result item redirect/stream
+#   src/server/endpoints/workflows/workflow-run.ts      - POST .../run adapter
+#   src/server/jobs/workflow-run.ts                     - run validation, durable record, 202
+#   src/server/jobs/pod-placement.ts                    - auto/new/reuse placement policy
+#   src/server/jobs/preferences.ts                      - {{preference}} profile resolution
+#   src/server/endpoints/cloud/service-route*.ts        - cloud route table
+#   src/server/endpoints/cloud/cloud.ts                 - pod create/status/list, spawner fallback
+#   src/server/endpoints/cloud/cloud-prompt.ts          - prompt submission + NDJSON stream
+#   src/server/endpoints/cloud/pod-socket.ts            - persistent socket registry, pod queues
+#   src/server/endpoints/cloud/direct-comfy.ts          - health document (/system_stats enrichment)
+#   src/server/endpoints/cloud/generation-runner.ts     - submission phases and pod status relays
+#   src/server/endpoints/cloud/generation-tracking.ts   - terminal state/result persistence
+#   packages/underload/service/server.ts                - /v1/comfy/media static mount
+#   packages/underload/service/src/server/start.ts      - gateway/worker port split
+#
+# Rust-only addition (no TypeScript origin): per-chatbox chat history under
+#   /v1/comfy/workflows/{id}/chat/{chatboxKey} (src/chat_http.rs, src/store/chat.rs).
+# ---------------------------------------------------------------------------
+openapi: 3.0.3
+info:
+  title: Underload Comfy Server API
+  version: 1.0.0
+  description: >-
+    THE CONTRACT THE COMFY SERVER IMPLEMENTS, mounted under `/v1/comfy`. The
+    server owns the workflow store, every generation record, the pod registry,
+    the persistent ComfyUI websockets, prompt submission, and result media.
+    Clients are renderers and operators: they create/read workflows, run them,
+    and poll generations. They never keep pod state of their own, never submit
+    orchestration prompts themselves when the run API suffices, and never parse
+    media out of JSON.
+
+    TRANSPORT AND PORTS. The gateway listens on `http://127.0.0.1:9000` and is
+    the single origin a client dials. Every path here is reachable through it:
+    two endpoint groups are isolated on their own ports (the cloud group on
+    9300 and the workflows collection on 9350), and the gateway answers their
+    paths with a `307 Temporary Redirect` to that port. Client-held work is
+    therefore unchanged whether it dials the gateway or a worker directly.
+
+    SERVER-OWNED RUN. `POST /v1/comfy/workflows/{id}/run` is the one-command
+    run API. It validates the request, resolves the workflow document (source
+    generation, request prompt, or stored workflow.json), applies
+    `{{preference}}` variables from `preferences/variables/{profile}.json`,
+    creates the generation record, chooses/reuses/spawns a pod, and returns
+    `202` as soon as the record is durable and the run is registered.
+    Placement, submission, event tracking, and terminal persistence continue
+    in the background. Background failures are persisted on the generation as
+    `status: failed` + `phase: failed` with an `error`; they are never returned
+    as a delayed HTTP error. Clients poll
+    `GET /v1/comfy/workflows/{id}/generate` for progress.
+
+    POD REGISTRY. Every cloud pod gets exactly ONE persistent ComfyUI websocket,
+    opened during the spawn/adopt call (which blocks until the socket connects)
+    and held in server memory until the cloud server terminates it — on
+    unreachability after a bounded reconnect window, or after its queue stays
+    empty for the configured idle timeout (default 120 s). The server
+    demultiplexes that single socket by `prompt_id`, so concurrent generations
+    on one pod stay isolated. `GET /v1/comfy/cloud` publishes the authoritative
+    pod list and per-pod queue; clients mirror that answer.
+
+    RESULT MEDIA. Generation results are persisted as plain asset files under
+    `comfy-workflows/{workflowId}/generation/{generateId}/{index}.{ext}` and
+    referenced from the generation json with a small `file:` url. The result
+    endpoint answers `302` to the gateway-only static `/v1/comfy/media` mount,
+    which streams the bytes off disk with byte-range support. The generation
+    json never carries base64 payloads after the one-time migration heal.
+
+    CHAT HISTORY. Every dashboard text box owns a durable dialog under
+    `GET|PUT /v1/comfy/workflows/{id}/chat/{chatboxKey}`, where the key is the
+    opaque `{nodeId}:{widgetIndex}` (`17:9`) sent URL-encoded. The client PUTs
+    the whole message array (`user` prompts and `assistant` answers) and gets it
+    back unchanged on reopen; each `assistant` entry is one selectable
+    "revision", so no separate revision resource exists. This is a Rust-only
+    addition - the TypeScript origin kept no chat history.
+
+    ERROR SHAPE. Every JSON error is `{ "error": string }`. Validation errors
+    may add `available_gpus` (unknown/missing GPU), `allowed_placements`
+    (invalid placement), or `attempts` (every spawner tried for a 503).
+    `POST /v1/comfy/cloud/prompt` in direct mode relays a pod's own validation
+    body (usually `{ error, node_errors }`) unchanged.
+servers:
+  - url: http://127.0.0.1:9000
+    description: >-
+      The gateway — the single origin that serves every path in this document.
+      The isolated worker listeners (cloud on 9300, workflows collection on
+      9350) are reached through its 307 redirect tier, not dialled separately.
+tags:
+  - name: Workflows
+    description: >-
+      CRUD for ComfyUI workflow documents and the one-command run entry point.
+  - name: Generations
+    description: >-
+      Generation snapshots, their list/get/update/delete surface, the run
+      progress polled by clients, and the .log debugging trail.
+  - name: Cloud
+    description: >-
+      Cloud pod management — spawn pods (each gets one persistent server-held
+      websocket), list active pods and their queues, and check pod status.
+  - name: Prompt
+    description: >-
+      Direct prompt submission to a registered pod: server-side processing
+      (202) or a raw NDJSON event stream (200).
+  - name: Media
+    description: >-
+      The gateway-only static mount that streams generation result assets
+      (images/videos/audio) off disk with byte-range support.
+paths:
+  # ── Workflows ──────────────────────────────────────────────────────
+
+  /v1/comfy/workflows:
+    get:
+      operationId: listWorkflows
+      summary: List all workflows
+      description: >-
+        Returns stored workflow metadata, optionally filtered by a free-text
+        search query. The matches are case-insensitive substring tests against
+        name, description, and tags. Results are sorted by `modifiedDate`
+        descending (most recently modified first). A missing workflow database
+        directory is an empty list, never an error.
+      tags: [Workflows]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: >-
+            Free-text search. Matches workflow name, description, or any tag
+            (case-insensitive substring).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: All workflows matching the optional query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowListResponse'
+              example:
+                workflows:
+                  - id: wf-001
+                    name: Text-to-Image Basic
+                    description: Simple txt2img workflow
+                    nodeCount: 8
+                    createdDate: '2026-07-01T10:00:00.000Z'
+                    modifiedDate: '2026-07-01T10:00:00.000Z'
+                    tags: [txt2img, basic]
+                    inputFields: ['3:data_uri']
+    post:
+      operationId: createWorkflow
+      summary: Create a new workflow
+      description: >-
+        Creates a new workflow folder at
+        `<database-root>/comfy-workflows/<timestamp>/`, writes the supplied
+        `raw` document as `workflow.json`, and mirrors name, description, node
+        count, tags, and Input field keys into `meta.json`. Tags are derived
+        from node types (up to five, lowercased) and `inputFields` from
+        `raw.extra.inputFields`. A same-second collision gets a `-01`, `-02`,
+        ... folder suffix.
+      tags: [Workflows]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowRequest'
+      responses:
+        '200':
+          description: Workflow created; the response carries the mirrored metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateWorkflowResponse'
+        '400':
+          description: Missing `name` or missing `raw` workflow JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/workflows/{id}:
+    get:
+      operationId: getWorkflow
+      summary: Get a specific workflow
+      description: >-
+        Returns the workflow metadata plus the full stored `workflow.json` in
+        `raw`. A missing metadata or workflow file is a 404; a present but
+        unparsable pair is a 500.
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '200':
+          description: The full workflow document and metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetWorkflowResponse'
+        '400':
+          description: Missing path id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: The stored metadata/workflow JSON could not be parsed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      operationId: updateWorkflow
+      summary: Update a workflow
+      description: >-
+        Partially updates an existing workflow. Any combination of `name`,
+        `description`, `raw`, and `tags` is accepted; omitted fields retain
+        their current values. Supplying `raw` rewrites `workflow.json` and
+        re-extracts `nodeCount` and the mirrored `inputFields`; when `tags` is
+        omitted too, tags are re-derived from the new document. The parent
+        `modifiedDate` is stamped on every accepted patch. An empty body is a
+        400. A missing or unreadable workflow is reported as 500 "Failed to
+        update workflow" (this handler does not probe existence first).
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkflowRequest'
+      responses:
+        '200':
+          description: Workflow updated; the response carries the refreshed full document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateWorkflowResponse'
+        '400':
+          description: Missing path id, absent body, or an empty body object.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: The workflow could not be read or written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteWorkflow
+      summary: Delete a workflow
+      description: >-
+        Permanently removes the workflow's folder, including its stored
+        document, metadata, generations, logs, and media assets.
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '200':
+          description: Workflow folder deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteWorkflowResponse'
+        '400':
+          description: Missing path id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow folder not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: The folder exists but could not be removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ── Chat history ───────────────────────────────────────────────────
+
+  /v1/comfy/workflows/{id}/chat/{chatboxKey}:
+    get:
+      operationId: getChatHistory
+      summary: Read one chatbox's saved dialog
+      description: >-
+        Returns the durable dialog of ONE text box of the workflow. `messages`
+        is the client-owned array in display order: `user` prompts interleaved
+        with `assistant` answers, where each `assistant` message is one
+        selectable "revision" in the dashboard. An existing workflow without
+        saved history for this key answers 200 with `messages: []` and
+        `updatedDate: null` (never a 404). The key is opaque - it is stored as
+        a map key inside the workflow's `chat-history.json`, never as a path -
+        and the dashboard sends it URL-encoded as `{nodeId}:{widgetIndex}`
+        (e.g. `17%3A9`).
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/ChatboxKey'
+      responses:
+        '200':
+          description: The saved dialog, or the empty state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatHistory'
+              example:
+                chatboxKey: '17:9'
+                messages:
+                  - role: user
+                    content: draw a cat
+                  - role: assistant
+                    content: cat v1
+                  - role: assistant
+                    content: cat v2
+                updatedDate: '2026-08-06T12:34:56.000Z'
+        '400':
+          description: Missing/invalid workflow id or chatbox key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: The stored chat document could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: putChatHistory
+      summary: Replace one chatbox's saved dialog
+      description: >-
+        Replaces the whole message array of one text box (an empty array clears
+        it) and stamps `updatedDate` with the server clock, in the same UTC
+        ISO-millis format as every other persisted timestamp. `messages` is
+        limited to 200 entries; each `content` may be empty and at most
+        100_000 characters; `role` is exactly `assistant` or `user`. A body
+        that is not an object with a `messages` array, or any entry violating
+        those rules, is a 400. Unknown members of the body (top level or per
+        message) are ignored.
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/ChatboxKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutChatRequest'
+      responses:
+        '200':
+          description: The saved dialog with its new `updatedDate`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatHistory'
+        '400':
+          description: Invalid workflow id, chatbox key, or message array.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: The stored chat document could not be written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ── Generations ────────────────────────────────────────────────────
+
+  /v1/comfy/workflows/{id}/generate:
+    get:
+      operationId: listGenerations
+      summary: List generations for a workflow
+      description: >-
+        Returns lightweight `GenerationSummary` entries for every generation
+        json in the workflow's `generation/` folder, sorted by `createdDate`
+        descending (newest first). The heavy prompt and result payloads are
+        omitted: each summary carries `resultCount` and `resultItems` metadata
+        so a client can render "N items" and build
+        `/result/{index}` URLs without fetching the full entry. Legacy
+        inline-base64 results are migrated to asset files as the list sweeps
+        by, and a server-owned run that is no longer active in this process is
+        reconciled to a terminal failed record. A missing generation folder is
+        an empty list, never an error.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '200':
+          description: Generation summaries (empty when the workflow has none).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationListResponse'
+        '400':
+          description: Missing path id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: generateWorkflow
+      summary: Create a generation snapshot
+      description: >-
+        Creates a generation record (json) inside the workflow's `generation/`
+        folder. The snapshotted `prompt` is the optional request body's
+        `prompt` when provided — a caller may send its serialized ORIGINAL
+        workflow json (v0.4/v1 editor format, with every edit), so the
+        generation captures exactly the supplied document, lossless.
+        Without a body prompt, the workflow's stored `workflow.json` is
+        snapshotted instead. The optional body `name` becomes the generation
+        id (the json/log file base name) after sanitization; when omitted, a
+        timestamped default (`YYYYMMDD-HHMMSS`) is used. Collisions get a
+        `-01`, `-02`, ... suffix. This endpoint is the snapshot-only primitive:
+        it does not mark the record as a server-owned run, so reconciliation
+        never touches it.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: object
+                  additionalProperties: true
+                  description: >-
+                    Optional ORIGINAL workflow json to snapshot instead of the
+                    stored workflow.json. Kept lossless; conversion to the flat
+                    API prompt happens server-side at submission time.
+                name:
+                  type: string
+                  description: >-
+                    Optional generation id/file base name. Sanitized; unsafe
+                    characters become `-`, whitespace runs become `_`, and the
+                    result is capped at 150 characters. An empty result falls
+                    back to the timestamped default.
+              examples:
+                editor_snapshot:
+                  summary: Snapshot the caller's edited workflow json
+                  value:
+                    name: SDXL Poster_20260731-143022
+                    prompt:
+                      version: 1
+                      nodes: []
+                      links: []
+      responses:
+        '200':
+          description: Generation record created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateWorkflowResponse'
+        '400':
+          description: Missing path id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow `workflow.json` not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: >-
+            The stored workflow.json could not be read and the request supplied
+            no `prompt` object to snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/workflows/{id}/run:
+    post:
+      operationId: runWorkflow
+      summary: Run a workflow end-to-end (server-owned pod + prompt lifecycle)
+      description: >-
+        The one-command run API. The server validates the request, resolves the
+        workflow document (source generation, request prompt, or stored
+        workflow.json), applies `{{preference}}` variables from
+        `preferences/variables/{profile}.json`, creates the generation record,
+        registers the run as active, and schedules the whole pod lifecycle in
+        the background: reuse/adopt an existing pod or spawn one, submit
+        reliably, track the pod's event stream, and persist
+        status/phase/results. Returns `202` as soon as the generation record
+        is durable and the run is registered — clients only poll
+        `GET /v1/comfy/workflows/{id}/generate` to visualise progress.
+
+        Background failures (no ready pod, spawn exhausted, prompt rejected,
+        retry budget expired, server restart) are persisted on the generation
+        as `status: failed` + `phase: failed` with an `error`, never returned
+        as a delayed HTTP error.
+      tags: [Workflows]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunWorkflowRequest'
+            examples:
+              edited_document:
+                summary: Run the caller's live edited document
+                value:
+                  name: SDXL Poster_20260731-143022
+                  profile: default
+                  placement: auto
+                  gpu: '4090'
+                  prompt:
+                    version: 1
+                    nodes: []
+                    links: []
+              rerun_generation:
+                summary: Re-run an existing generation's stored prompt
+                value:
+                  sourceGenerationId: '20260729-101545'
+                  placement: reuse
+              adopt_pod:
+                summary: Run on an explicit pod
+                value:
+                  podUrl: 'https://test-pod-abc123.beam.cloud:8188'
+                  prompt:
+                    version: 1
+                    nodes: []
+                    links: []
+      responses:
+        '202':
+          description: >-
+            Run accepted. The generation json is durable and registered as
+            active; pod placement/submission/tracking continue in the
+            background. The returned entry already carries
+            `runRequested: true` and `phase: preparing`. Poll
+            `GET /v1/comfy/workflows/{id}/generate` for status/phase/results.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunWorkflowResponse'
+        '400':
+          description: >-
+            Validation error — invalid placement (body also carries
+            `allowed_placements`), invalid/unsafe profile, non-string gpu,
+            invalid podUrl, invalid sourceGenerationId, non-object prompt,
+            or `placement: new` without a gpu (body also carries
+            `available_gpus`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Workflow not found, or source generation not found for this workflow.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: >-
+            Server misconfigured (missing project root), the stored
+            workflow.json could not be parsed, or the generation/run record
+            could not be created. A record that became durable before the
+            failure is persisted as failed and its active-run registration is
+            released, so no durable non-terminal orphan is left behind.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/workflows/{id}/generate/{generate_id}:
+    get:
+      operationId: getGeneration
+      summary: Get a single generation (full data)
+      description: >-
+        Returns the complete generation entry, including the snapshotted
+        prompt and the result references (`file:` asset urls; legacy
+        inline-base64 entries are migrated to files on read and never handed
+        out as payloads). The list endpoint returns only lightweight summaries,
+        so the full entry is fetched on demand — typically when the
+        snapshotted prompt is needed, since result media serves via
+        `GET .../result/{index}`.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+      responses:
+        '200':
+          description: The full generation entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateWorkflowResponse'
+        '400':
+          description: Missing path id or generate_id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: updateGeneration
+      summary: Update a generation entry
+      description: >-
+        Partially updates a generation snapshot. Only provided fields change.
+        A `result` array carrying inline `data:` payloads is first persisted to
+        asset files on disk, so the stored json keeps only `file:` references.
+        This is the path an external agent uses to report results, mark a
+        terminal status, and record timing.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGenerationRequest'
+      responses:
+        '200':
+          description: Generation updated; the response carries the merged entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateWorkflowResponse'
+        '400':
+          description: Missing path id or generate_id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteGeneration
+      summary: Delete a generation snapshot
+      description: >-
+        Permanently removes the generation json, its sibling `.log` event
+        trail, and its media assets folder
+        (`generation/{generate_id}/`). Deleting a still-pending or processing
+        generation does not cancel its execution on the pod — the background
+        stream consumer simply stops updating the now-missing file.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+      responses:
+        '200':
+          description: Generation files deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteGenerationResponse'
+        '400':
+          description: Missing path id or generate_id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}:
+    get:
+      operationId: getGenerationResult
+      summary: Serve a single generation result (image/video/audio)
+      description: >-
+        Serves one result item of a generation so the URL can be used directly
+        as `<img src="...">`, `<video src="...">`, or `<audio src="...">`.
+        Behavior depends on how the result was persisted (see
+        `GenerationResultItem.url`):
+        - `file:` reference (current storage) — answered with a `302`
+          redirect whose `Location` is root-relative, pointing at the static
+          `/v1/comfy/media` mount. That mount streams the file off disk with
+          `Accept-Ranges: bytes` and honors `Range` (`206`), which browsers
+          such as Safari require before they will play `<video>` at all. This
+          endpoint never reads the bytes.
+        - `data:` URL (legacy base64) — migrated on first read (decoded once,
+          written to an asset file, the json rewritten with a `file:`
+          reference) and then answered with the same media-mount redirect. A
+          decode-and-stream path with byte-range support remains only as the
+          fallback when that asset write fails.
+        - remote http(s) URL — answered with a `302` redirect so the upstream
+          server delivers the bytes directly.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+        - name: index
+          in: path
+          required: true
+          description: Zero-based position of the result within the generation's `result` array.
+          schema:
+            type: integer
+            minimum: 0
+        - name: Range
+          in: header
+          required: false
+          description: >-
+            Optional single byte range (e.g. `bytes=0-1023`). Honored directly
+            by the decode fallback (`206`); for file-backed results the browser
+            re-sends it to the `/v1/comfy/media` mount after the redirect,
+            which honors it there.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The full result payload (decode fallback for a data: URL).'
+          headers:
+            Content-Type:
+              description: The stored mimeType (e.g. image/png, video/mp4, audio/mpeg).
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+            Accept-Ranges:
+              schema:
+                type: string
+                example: bytes
+            Cache-Control:
+              schema:
+                type: string
+                example: private, max-age=3600
+            Content-Disposition:
+              schema:
+                type: string
+                example: inline; filename="20260728-153045-0.png"
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                example: '*'
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: Partial content for a successful Range request (decode fallback).
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                example: bytes 0-1023/2048576
+            Content-Length:
+              schema:
+                type: integer
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '302':
+          description: >-
+            The result is file-backed (root-relative redirect to the static
+            `/v1/comfy/media` mount, which streams the file off disk) or a
+            remote URL (redirect to it, so the upstream server delivers the
+            bytes). The redirect is followed transparently inside
+            `<img>`/`<video>`/`<audio>`.
+          headers:
+            Location:
+              description: Root-relative media-mount URL, or the remote http(s) URL.
+              schema:
+                type: string
+            Cache-Control:
+              description: Present on the file-backed redirect.
+              schema:
+                type: string
+                example: private, max-age=3600
+        '400':
+          description: Missing/invalid path parameter (index is not a non-negative integer).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found, or result index out of range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '416':
+          description: The requested range cannot be satisfied.
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                example: bytes */2048576
+        '422':
+          description: >-
+            The result payload is not servable — a malformed `file:` reference
+            or an unsupported url format.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/workflows/{id}/generate/{generate_id}/log:
+    get:
+      operationId: getGenerationLog
+      summary: Get a generation's .log event trail
+      description: >-
+        Returns the timestamped `.log` file written next to the generation
+        json by the server-side run paths (`POST .../run` or
+        `POST /v1/comfy/cloud/prompt` with workflow_id + generation_id) while
+        they consume the run's events off the pod's shared websocket. It is
+        the chronological trail of status changes and per-event summaries
+        (submission, enqueue, progress, captured results, terminal error),
+        intended for DEBUGGING failed runs.
+
+        Generations without a `.log` file (written outside the cloud prompt
+        endpoint, or predating the trail) get a trail SYNTHESIZED from the
+        generation json itself (creation, final status, timing, error
+        message), so the response always carries something meaningful. The
+        stored log is returned in full at any size.
+      tags: [Generations]
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/GenerateId'
+      responses:
+        '200':
+          description: The generation's log trail (plain text in a json envelope).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationLogResponse'
+        '400':
+          description: Missing path id or generate_id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Generation not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ── Cloud ──────────────────────────────────────────────────────────
+
+  /v1/comfy/cloud:
+    get:
+      operationId: listCloudPods
+      summary: List available GPUs and active cloud pods with their queues
+      description: >-
+        Returns the available GPU keys from the server's
+        `comfyCloudServiceEndpoint` registry and every cloud pod whose
+        server-managed websocket is currently held in memory, each with the
+        server-tracked queue list. The GPU array is the UI's source for the
+        New-pod picker, so clients do not duplicate secret configuration.
+
+        Pods enter the list when spawned via `POST /v1/comfy/cloud`, spawned by
+        the `POST /v1/comfy/workflows/{id}/run` placement policy, or adopted
+        by a status check, and drop out as soon as the cloud server terminates
+        their socket. There is exactly ONE websocket per pod — it carries
+        every prompt that pod processes. This endpoint is a pure registry read:
+        no pod is contacted.
+      tags: [Cloud]
+      responses:
+        '200':
+          description: Available GPU keys and the active pods (empty list when none are connected).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudPodListResponse'
+              example:
+                available_gpus: ['4090', '6000']
+                pods:
+                  - pod_url: 'https://test-pod-abc123.beam.cloud:8188/'
+                    gpu: '4090'
+                    name: my-comfy-pod
+                    client_id: abc123def4567890fedcba0987654321
+                    active: true
+                    prompts: 2
+                    queue:
+                      - prompt_id: f0c1a2b3-1234-5678-9abc-def012345678
+                        number: 1
+                        status: running
+                        workflow_id: '20260729-101530'
+                        generation_id: '20260729-101545'
+                        queuedAt: '2026-08-05T10:15:31.000Z'
+                        startedAt: '2026-08-05T10:15:33.000Z'
+                      - prompt_id: a1b2c3d4-5678-9abc-def0-1234567890ab
+                        number: 2
+                        status: queued
+                        workflow_id: '20260729-101530'
+                        generation_id: '20260729-101620'
+                        queuedAt: '2026-08-05T10:16:21.000Z'
+                        startedAt: null
+                    connectedAt: '2026-08-05T10:15:30.000Z'
+                  - pod_url: 'https://b300-pod-def456.beam.cloud:8188/'
+                    gpu: '6000'
+                    client_id: '000aaaaabbbbccccddddeeeeffff0123'
+                    active: true
+                    prompts: 0
+                    queue: []
+                    connectedAt: '2026-08-05T10:20:41.000Z'
+    post:
+      operationId: createCloudPod
+      summary: Create a cloud pod (blocks until its websocket connects) or check pod status
+      description: >-
+        Dual-purpose endpoint for cloud pod management.
+
+        **Create a pod** — Send `{"gpu": "4090"}` (required) plus an optional
+        `{"name": "my-pod"}`. The GPU key selects the spawner server list
+        registered under `comfyCloudServiceEndpoint` (gpu → {serverName:
+        spawnerUrl}); the servers are tried IN ORDER: a GET to the spawner URL
+        must return a 301/302 redirect to the spawned pod's public ComfyUI URL.
+        A failed attempt (unreachable server, non-redirect status, redirect
+        without Location) falls through to the next server; when every server
+        for the GPU has failed, the endpoint answers 503 — no server is
+        available to spawn the requested GPU.
+
+        Once the spawner answers, the server opens the pod's native ComfyUI
+        websocket — the SINGLE persistent socket that will carry every prompt
+        this pod ever processes — retrying the handshake for up to 60 seconds
+        while a freshly spawned pod boots. The endpoint **only answers once
+        the websocket is connected and held in server memory**. A fresh pod
+        that refuses the socket is NOT handed out: the endpoint answers 502 and
+        nothing is registered. After connecting, `/system_stats` is best-effort
+        enrichment; its failure is reported as a top-level `error` field
+        without failing the create.
+
+        **Check pod status** — Send `{"pod_url": "<pod_url>"}`. Registry-backed:
+        the pod's server-managed websocket is reused, or — when the server does
+        not track the pod yet (e.g. after a restart) — opened and registered
+        (adopted), so the answer always reflects the single shared socket.
+        Returns the pod's health, `models_dir`, and `models`. A pod refusing
+        the websocket answers 502.
+      tags: [Cloud]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloudPodRequest'
+            examples:
+              create_pod:
+                summary: Spawn a new pod on a 4090 GPU
+                value:
+                  gpu: '4090'
+              create_named_pod:
+                summary: Spawn a 6000 pod with a custom name
+                value:
+                  gpu: '6000'
+                  name: my-comfy-pod
+              check_status:
+                summary: Check the status of an existing pod
+                value:
+                  pod_url: 'https://test-pod-abc123.beam.cloud:8188'
+      responses:
+        '200':
+          description: >-
+            Pod websocket connected and held in server memory (create), or pod
+            status returned over its server-managed socket (status). The shape
+            depends on the request: create answers
+            `{ pod_url, gpu, spawner, health, models_dir, models }` (plus a
+            top-level `error` when the stats enrichment failed); status answers
+            `{ health, models_dir, models }`.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CloudCreateResponse'
+                  - $ref: '#/components/schemas/CloudPodStatusResponse'
+              examples:
+                create_result:
+                  summary: Pod created successfully (persistent websocket held)
+                  value:
+                    pod_url: 'https://test-pod-abc123.beam.cloud:8188'
+                    gpu: '4090'
+                    spawner: lancer
+                    health:
+                      healthy: true
+                      checked:
+                        http_ok: true
+                        websocket: true
+                    models_dir: ''
+                    models: {}
+                status_result:
+                  summary: Pod status returned (native ComfyUI pod)
+                  value:
+                    health:
+                      healthy: true
+                      checked:
+                        http_ok: true
+                        websocket: true
+                      system_stats:
+                        system:
+                          os: linux
+                          ram_total: 25728937984
+                          comfyui_version: '0.3.27'
+                        devices:
+                          - name: NVIDIA GeForce RTX 4090
+                            type: cuda
+                            index: 0
+                            vram_total: 25769803776
+                            vram_free: 25600000000
+                    models_dir: ''
+                    models: {}
+        '400':
+          description: >-
+            Invalid request — invalid `pod_url`, missing `gpu` for create, or
+            an unknown GPU key. GPU errors carry `available_gpus`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: >-
+            The pod refused its persistent ComfyUI websocket (create or
+            status/adopt), or a status health probe failed — a pod that cannot
+            hold the socket is never handed out and never registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: >-
+            No server available to spawn the requested GPU — every spawner in
+            the GPU's server list was tried and failed. The `attempts` array
+            reports each server's failure in order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: 'No server available to spawn gpu=4090 — every spawner failed'
+                attempts:
+                  - server: lancer
+                    error: 'fetch failed'
+                  - server: backup
+                    error: 'Spawner returned HTTP 500 (expected 302 redirect)'
+
+  # ── Prompt ─────────────────────────────────────────────────────────
+
+  /v1/comfy/cloud/prompt:
+    post:
+      operationId: cloudPrompt
+      summary: Submit a prompt to a registered pod — server-side processing (202) or direct event stream (200)
+      description: >-
+        Two modes. The pod must already be registered and websocket-connected
+        on this server: pods are spawned (or adopted) via `POST /v1/comfy/cloud`
+        or by the run placement policy, and each holds ONE persistent websocket
+        in memory until the cloud server closes it. This endpoint NEVER opens
+        another websocket — unknown or terminated pods are rejected with 502.
+        ComfyUI routes each prompt's execution events to the socket whose
+        client_id submitted it, so all submissions share the pod-level
+        client_id and the server demultiplexes the single stream by prompt_id.
+
+        **Server-side processing** — include `workflow_id` and `generation_id`
+        (BOTH are required to select this mode). The server submits the prompt
+        to the pod over HTTP `POST <pod>/prompt` (bound to the shared socket's
+        client_id), registers a prompt_id subscriber on the persistent
+        websocket, and keeps the generation json updated by itself (status →
+        processing/completed/failed, results, timing — the same file written by
+        the workflow generation API). Every event routed to the prompt_id is
+        traced into the sibling `.log` file — one log per prompt — and is
+        intentionally not stored in the json. Returns 202 immediately.
+
+        **Direct stream mode** — no complete workflow reference. Streams the
+        pod's shared-socket events for this prompt_id (plus unattributed
+        broadcasts) back as `application/x-ndjson`, one JSON object per line.
+        **Clients must read the response body as a stream**, parsing one JSON
+        document per line, until they receive
+        `{"type":"prompt_done","data":{}}` (run completed normally) or
+        `{"type":"execution_error",...}` / `{"type":"prompt_error",...}`
+        (failure; prompt_error also covers the pod socket dying mid-run).
+        Chunked `server_client_data_chunk` frames are reassembled and emitted
+        as legacy-shaped complete-file `server_client_data` events.
+      tags: [Prompt]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloudPromptRequest'
+            examples:
+              basic_prompt:
+                summary: Direct mode — client reads the NDJSON stream
+                value:
+                  pod_url: 'https://test-pod-abc123.beam.cloud:8188'
+                  prompt:
+                    '3':
+                      class_type: KSampler
+                      inputs:
+                        seed: 123456789012345
+                        steps: 20
+                        model: ['4', 0]
+                    '4':
+                      class_type: CheckpointLoaderSimple
+                      inputs:
+                        ckpt_name: sd_xl_base_1.0.safetensors
+              server_side_processing:
+                summary: Server-side mode — poll the generation for progress
+                value:
+                  pod_url: 'https://test-pod-abc123.beam.cloud:8188'
+                  prompt:
+                    '3':
+                      class_type: KSampler
+                      inputs:
+                        seed: 123456789012345
+                        steps: 20
+                        model: ['4', 0]
+                  workflow_id: '20260729-101530'
+                  generation_id: '20260729-101545'
+                  extra_data:
+                    workflow_id: '20260729-101530'
+                    generation_id: '20260729-101545'
+      responses:
+        '202':
+          description: >-
+            Accepted for server-side processing (`workflow_id` and
+            `generation_id` were provided). The server consumes the prompt's
+            events off the pod's shared persistent websocket and updates the
+            generation json itself. There is no response stream — poll
+            `GET /v1/comfy/workflows/{id}/generate` for progress.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudPromptAcceptedResponse'
+        '200':
+          description: >-
+            Chunked NDJSON stream of progress events from the pod's shared
+            persistent websocket (direct stream mode — no complete workflow
+            reference), demultiplexed to this prompt_id plus unattributed
+            broadcasts. Native ComfyUI events and the prompt_queued,
+            prompt_done, and prompt_error envelope events are emitted one per
+            line.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-cache
+            Connection:
+              schema:
+                type: string
+                example: keep-alive
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                example: '*'
+          content:
+            application/x-ndjson:
+              schema:
+                $ref: '#/components/schemas/CloudStreamEvent'
+              examples:
+                happy_path:
+                  summary: A successful txt2img run
+                  value: |
+                    {"type":"prompt_queued","data":{"prompt_id":"f0c...","number":1,"node_errors":{}}}
+                    {"type":"status","data":{"status":{"queue_running":[],"queue_pending":[]},"sid":"abc..."}}
+                    {"type":"execution_start","data":{"prompt_id":"f0c..."}}
+                    {"type":"progress","data":{"value":1,"max":20,"prompt_id":"f0c...","node":"3"}}
+                    {"type":"progress","data":{"value":20,"max":20,"prompt_id":"f0c...","node":"3"}}
+                    {"type":"executing","data":{"node":"8","prompt_id":"f0c..."}}
+                    {"type":"executed","data":{"node":"9","output":{"images":[{"filename":"ComfyUI_00001_.png","subfolder":"","type":"output"}]},"prompt_id":"f0c..."}}
+                    {"type":"executing","data":{"node":null,"prompt_id":"f0c..."}}
+                    {"type":"execution_success","data":{"prompt_id":"f0c..."}}
+                    {"type":"prompt_done","data":{}}
+        '400':
+          description: >-
+            Invalid request — missing `pod_url`, missing/non-object `prompt`,
+            or an invalid `pod_url` — or a submission the pod itself rejected
+            with HTTP 400 (its body is relayed verbatim and usually carries
+            `node_errors`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: >-
+            Server misconfigured — server-side processing was requested without
+            a project root for the generation file store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: >-
+            Pod not connected (unknown pod_url or its persistent websocket was
+            terminated — spawn/adopt it via `POST /v1/comfy/cloud` first), the
+            HTTP prompt submission to the pod failed in direct mode, or the
+            pod never accepted a server-side prompt before the retry budget
+            expired. In server-side processing mode a failed submission never
+            abandons the run silently: the pod's queue/history are probed
+            (matched by extra_data workflow_id/generation_id) and tracking
+            resumes when the prompt is found; when it is not found the
+            generation json is marked failed with the transport error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          description: >-
+            The pod rejected the prompt (server-side rejected mode or direct
+            mode relays the upstream HTTP status and body verbatim). ComfyUI's
+            validation body normally carries `error` and `node_errors`.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  # ── Media ──────────────────────────────────────────────────────────
+
+  /v1/comfy/media/comfy-workflows/{workflowId}/generation/{generateId}/{fileName}:
+    get:
+      operationId: getMediaAsset
+      summary: Stream one generation result asset off disk
+      description: >-
+        The gateway-only static mount backing
+        `GET .../generate/{generate_id}/result/{index}` redirects. It serves
+        the plain asset files in a generation's assets folder with the MIME
+        type derived from the extension and an allow-list restricted to
+        `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.mp4`, `.webm`, `.mov`,
+        `.mp3`, and `.wav` — the `.json`/`.log` siblings are never served.
+        Byte ranges (single ranges, including suffix ranges) are honored,
+        which is what enables `<video>` playback/seeking. Payloads are
+        immutable: `Cache-Control: private, max-age=31536000, immutable`.
+        Traversal and encoded-backslash smuggling are rejected.
+      tags: [Media]
+      parameters:
+        - name: workflowId
+          in: path
+          required: true
+          description: Workflow folder id.
+          schema:
+            type: string
+        - name: generateId
+          in: path
+          required: true
+          description: Generation id (the json/log base name).
+          schema:
+            type: string
+        - name: fileName
+          in: path
+          required: true
+          description: Asset file name — `<resultIndex>.<ext>` as written by the server.
+          schema:
+            type: string
+            pattern: '^[0-9]+(\.[A-Za-z0-9]+)?$'
+        - name: Range
+          in: header
+          required: false
+          description: Optional single byte range (e.g. `bytes=0-1023` or `bytes=-4096`).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The asset bytes (or metadata only for HEAD).
+          headers:
+            Content-Type:
+              description: MIME type derived from the file extension.
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+            Accept-Ranges:
+              schema:
+                type: string
+                example: bytes
+            Last-Modified:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: private, max-age=31536000, immutable
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                example: '*'
+            Access-Control-Allow-Private-Network:
+              schema:
+                type: string
+                example: 'true'
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: Partial content for a successful Range request.
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                example: bytes 0-1023/2048576
+            Content-Length:
+              schema:
+                type: integer
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: >-
+            Missing file, a path shape the mount refuses, or an extension
+            outside the allow-list. Plain-text body ("Not found").
+          content:
+            text/plain:
+              schema:
+                type: string
+        '416':
+          description: The requested range cannot be satisfied.
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                example: bytes */2048576
+    head:
+      operationId: headMediaAsset
+      summary: Read one generation result asset's headers
+      description: >-
+        Same mount and allow-list as GET, with no body. Answers `200` and the
+        asset's metadata headers (including `Content-Length`) without streaming
+        the bytes.
+      tags: [Media]
+      parameters:
+        - name: workflowId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: generateId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fileName
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]+(\.[A-Za-z0-9]+)?$'
+      responses:
+        '200':
+          description: Asset metadata headers (no body).
+          headers:
+            Content-Type:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+            Accept-Ranges:
+              schema:
+                type: string
+            Last-Modified:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+        '404':
+          description: Missing file, refused path shape, or disallowed extension.
+          content:
+            text/plain:
+              schema:
+                type: string
+
+# =============================================================================
+#  COMPONENTS
+# =============================================================================
+components:
+  parameters:
+    WorkflowId:
+      name: id
+      in: path
+      required: true
+      description: Workflow folder id (the timestamped folder name).
+      schema:
+        type: string
+    GenerateId:
+      name: generate_id
+      in: path
+      required: true
+      description: Generation id (the json/log file base name).
+      schema:
+        type: string
+    ChatboxKey:
+      name: chatboxKey
+      in: path
+      required: true
+      description: >-
+        Opaque per-chatbox history key: ONE non-empty path segment of at most
+        200 characters. The dashboard sends `{nodeId}:{widgetIndex}` (e.g.
+        `17:9`) URL-encoded (`17%3A9`). It is stored as a JSON map key inside
+        the workflow's `chat-history.json`, never as a filesystem path.
+      schema:
+        type: string
+        example: '17:9'
+
+  schemas:
+
+    # ── Common ─────────────────────────────────────────────────────
+
+    ErrorResponse:
+      type: object
+      description: >-
+        The common JSON error envelope. `error` is product copy, not a log
+        line. Validation responses may add `available_gpus`,
+        `allowed_placements`, or `attempts`; a relayed pod body may carry
+        native ComfyUI fields such as `node_errors`.
+      required: [error]
+      properties:
+        error:
+          type: string
+        available_gpus:
+          type: array
+          description: GPU keys accepted by the create/run endpoints.
+          items:
+            type: string
+        allowed_placements:
+          type: array
+          description: Present on an invalid `placement` rejection.
+          items:
+            type: string
+            enum: [auto, new, reuse]
+        attempts:
+          type: array
+          description: Present on a 503 spawn-exhausted rejection, in try order.
+          items:
+            $ref: '#/components/schemas/SpawnAttempt'
+      additionalProperties: true
+
+    SpawnAttempt:
+      type: object
+      description: One failed spawner attempt inside the GPU fallback chain.
+      required: [server, error]
+      properties:
+        server:
+          type: string
+          description: Registry server name (or "override" for an operator spawner).
+        error:
+          type: string
+
+    # ── Workflows ──────────────────────────────────────────────────
+
+    WorkflowMeta:
+      type: object
+      description: >-
+        Workflow metadata mirrored from `meta.json`. `inputFields` are the
+        widget keys ("<nodeId>:<inputName>") marked as workflow Inputs in the
+        dashboard's PROMPT tab (mirrored from `raw.extra.inputFields`).
+      required: [id, name, nodeCount, createdDate, modifiedDate, tags, inputFields]
+      properties:
+        id:
+          type: string
+          example: '20260701-100000'
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        nodeCount:
+          type: integer
+        createdDate:
+          type: string
+          format: date-time
+        modifiedDate:
+          type: string
+          format: date-time
+        tags:
+          type: array
+          items:
+            type: string
+        inputFields:
+          type: array
+          items:
+            type: string
+
+    Workflow:
+      allOf:
+        - $ref: '#/components/schemas/WorkflowMeta'
+        - type: object
+          required: [raw]
+          properties:
+            raw:
+              type: object
+              additionalProperties: true
+              description: >-
+                The stored ComfyUI workflow document (editor format or flat API
+                prompt), exactly as written to workflow.json.
+
+    CreateWorkflowRequest:
+      type: object
+      required: [name, raw]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        raw:
+          type: object
+          additionalProperties: true
+          description: The raw ComfyUI workflow JSON (editor or API-prompt format).
+
+    CreateWorkflowResponse:
+      type: object
+      required: [workflow]
+      properties:
+        workflow:
+          $ref: '#/components/schemas/WorkflowMeta'
+
+    GetWorkflowResponse:
+      type: object
+      required: [workflow]
+      properties:
+        workflow:
+          $ref: '#/components/schemas/Workflow'
+
+    UpdateWorkflowRequest:
+      type: object
+      description: >-
+        Partial update for an existing workflow. Only include fields that should
+        change; an empty object is rejected with 400.
+      properties:
+        name:
+          type: string
+          description: New name for the workflow.
+        description:
+          type: string
+          description: New description for the workflow.
+        raw:
+          type: object
+          additionalProperties: true
+          description: >-
+            Updated raw ComfyUI workflow JSON. When provided, `nodeCount` and
+            `inputFields` are re-extracted and workflow.json is rewritten.
+        tags:
+          type: array
+          items:
+            type: string
+          description: >-
+            Replacement tag list. When omitted and `raw` is provided, tags are
+            re-derived from the new document.
+
+    UpdateWorkflowResponse:
+      type: object
+      required: [workflow]
+      properties:
+        workflow:
+          $ref: '#/components/schemas/Workflow'
+
+    DeleteWorkflowResponse:
+      type: object
+      required: [success, id]
+      properties:
+        success:
+          type: boolean
+          example: true
+        id:
+          type: string
+
+    # ── Chat history ───────────────────────────────────────────────
+
+    ChatMessage:
+      type: object
+      description: >-
+        One dialog message. An `assistant` message is one selectable
+        "revision" in the dashboard's text box.
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [assistant, user]
+        content:
+          type: string
+          maxLength: 100000
+          description: Verbatim text; may be empty.
+
+    ChatHistory:
+      type: object
+      description: >-
+        The durable dialog of one chatbox, exactly as the client PUT it.
+        `updatedDate` is the UTC ISO-millis save time (null when the key has
+        never been written).
+      required: [chatboxKey, messages, updatedDate]
+      properties:
+        chatboxKey:
+          type: string
+          example: '17:9'
+        messages:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        updatedDate:
+          type: string
+          format: date-time
+          nullable: true
+
+    PutChatRequest:
+      type: object
+      description: >-
+        Replacement message array for one chatbox. `[]` clears the box. Unknown
+        members (here or per message) are ignored.
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+
+    WorkflowListResponse:
+      type: object
+      required: [workflows]
+      properties:
+        workflows:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowMeta'
+
+    # ── Generations ────────────────────────────────────────────────
+
+    RunWorkflowRequest:
+      type: object
+      description: >-
+        Request body for POST /v1/comfy/workflows/{id}/run. All fields are
+        optional; an empty body runs the stored workflow.json with the default
+        preference profile and automatic pod placement.
+      properties:
+        prompt:
+          type: object
+          additionalProperties: true
+          description: >-
+            Optional live editor document (v0.4/v1 workflow json). Its
+            `{{preference}}` tokens are resolved server-side with the selected
+            profile before the generation is stored. Ignored when
+            `sourceGenerationId` is supplied.
+        sourceGenerationId:
+          type: string
+          description: >-
+            Optional existing generation id. Its stored prompt is used
+            VERBATIM (already preference-resolved) — rerun/retry semantics.
+            Takes precedence over `prompt` and must belong to this workflow.
+          example: '20260729-101545'
+        name:
+          type: string
+          description: >-
+            Optional generation name; sanitized to a safe file/id base with the
+            same collision suffix rules as POST /generate. It is the COMPLETE
+            id base (no timestamp appended) and takes precedence over
+            `namePrefix`. When omitted or blank, the server uses `namePrefix`
+            if supplied, otherwise defaults to
+            "<workflow name>_<YYYYMMDD-HHMMSS>", falling back to the bare
+            timestamp when the workflow has no usable name.
+        namePrefix:
+          type: string
+          description: >-
+            Optional generation-id prefix used only when `name` is omitted or
+            blank. The id becomes "<sanitized namePrefix>_<YYYYMMDD-HHMMSS>"
+            with the same sanitizer and collision suffix rules as every
+            generation id. The dashboard sends "Default" for the Result
+            Viewer's Default option and the selected input workflow's name when
+            a run is passed into another workflow. A prefix that sanitizes to
+            nothing (e.g. "...") falls back to the bare timestamp.
+          example: Default
+        profile:
+          type: string
+          description: >-
+            Preference profile selecting
+            preferences/variables/{profile}.json. Defaults to "default". Path
+            separators, "." and ".." are rejected with 400.
+          example: default
+        gpu:
+          type: string
+          description: >-
+            Optional GPU. Filters reusable pods and is required to spawn for
+            placement:'new' (unless an operator spawnerUrl override exists).
+          example: '4090'
+        podUrl:
+          type: string
+          format: uri
+          description: >-
+            Optional explicit pod to adopt/reuse. Takes precedence over
+            `placement`; its persistent websocket is connected if needed.
+          example: 'https://test-pod-abc123.beam.cloud:8188'
+        placement:
+          type: string
+          enum: [auto, new, reuse]
+          default: auto
+          description: >-
+            auto = least-loaded ready pod (optional gpu filter), otherwise spawn
+            when a gpu was supplied, otherwise fail the generation; new = always
+            spawn on gpu; reuse = only an already-ready pod.
+
+    RunWorkflowResponse:
+      type: object
+      description: >-
+        Response from POST /v1/comfy/workflows/{id}/run (HTTP 202). The
+        returned entry already carries runRequested:true and phase:'preparing';
+        later states are visible through the generation polling endpoints.
+      required: [generation]
+      properties:
+        generation:
+          $ref: '#/components/schemas/GenerationEntry'
+
+    GenerateWorkflowResponse:
+      type: object
+      description: Response carrying one full generation entry.
+      required: [generation]
+      properties:
+        generation:
+          $ref: '#/components/schemas/GenerationEntry'
+
+    DeleteGenerationResponse:
+      type: object
+      required: [success, id]
+      properties:
+        success:
+          type: boolean
+          example: true
+        id:
+          type: string
+          description: Id of the deleted generation.
+
+    GenerationListResponse:
+      type: object
+      description: >-
+        Lightweight summaries of generation snapshots for a workflow. The list
+        endpoint returns summaries (no prompt, no result payloads) so it loads
+        fast; fetch the full entry via
+        GET /v1/comfy/workflows/{id}/generate/{generate_id} when needed.
+      required: [generations]
+      properties:
+        generations:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationSummary'
+
+    GenerationSummary:
+      type: object
+      description: >-
+        Lightweight summary of a generation entry — what the list endpoint
+        returns. Excludes the heavy `prompt` and result payloads so the list
+        stays small. `resultItems` lets clients preview outputs via
+        GET .../result/{index} without fetching the full entry.
+      required:
+        - id
+        - status
+        - createdDate
+        - completedDate
+        - generatedTime
+        - error
+        - resultCount
+        - resultItems
+      properties:
+        id:
+          type: string
+          example: '20260728-153045'
+        title:
+          type: string
+          description: >-
+            User-assigned display title. Omitted when unset, in which case
+            clients fall back to `id`. Presentational only — it never changes
+            the generation id.
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        createdDate:
+          type: string
+          format: date-time
+        completedDate:
+          type: string
+          format: date-time
+          nullable: true
+        generatedTime:
+          type: string
+          nullable: true
+          description: Human-readable generation duration (e.g. "12.5s").
+        error:
+          type: string
+          nullable: true
+        runRequested:
+          type: boolean
+          description: >-
+            Present and true only for server-owned runs created via
+            POST /v1/comfy/workflows/{id}/run. Snapshot-only generations omit
+            it.
+        phase:
+          type: string
+          enum: [preparing, spawning, submitting, running, completed, failed]
+          description: >-
+            Fine-grained lifecycle phase written by every server-side
+            submission path. Snapshot-only records that never run server-side
+            omit it.
+        podUrl:
+          type: string
+          description: Normalized pod URL selected by the server for this run.
+        promptId:
+          type: string
+          description: ComfyUI prompt_id acknowledged by the pod.
+        startedDate:
+          type: string
+          format: date-time
+          description: ISO timestamp when the pod accepted the prompt.
+        attempts:
+          type: integer
+          description: HTTP POST /prompt submission attempts made by the server.
+        resultCount:
+          type: integer
+          description: Number of result items (images/videos/audio) in the full entry.
+        resultItems:
+          type: array
+          description: >-
+            Per-result display metadata (everything except the heavy `url`
+            payload) so a UI can pick `<img>` vs `<video>` vs `<audio>` and
+            build result-serving URLs directly.
+          items:
+            $ref: '#/components/schemas/GenerationResultMeta'
+
+    GenerationEntry:
+      type: object
+      description: >-
+        A generation snapshot. Contains the workflow prompt and metadata
+        tracking status, phase, timing, and results. Returned in full by
+        POST .../generate, POST .../run (202), GET .../generate/{generate_id},
+        and PUT .../generate/{generate_id}. The list endpoint returns
+        lightweight GenerationSummary entries instead.
+      required:
+        - id
+        - status
+        - createdDate
+        - completedDate
+        - generatedTime
+        - error
+        - prompt
+        - result
+      properties:
+        id:
+          type: string
+          example: '20260728-153045'
+        title:
+          type: string
+          description: >-
+            User-assigned display title. Omitted when unset, in which case
+            clients fall back to `id`. Presentational only — the id remains the
+            storage/run/log/media key.
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        createdDate:
+          type: string
+          format: date-time
+        completedDate:
+          type: string
+          format: date-time
+          nullable: true
+        generatedTime:
+          type: string
+          nullable: true
+          description: Human-readable generation duration (e.g. "12.5s").
+        error:
+          type: string
+          nullable: true
+        runRequested:
+          type: boolean
+          description: >-
+            Present and true only for server-owned runs created via
+            POST .../run. Snapshot-only generations omit it, and reconciliation
+            never touches them.
+        phase:
+          type: string
+          enum: [preparing, spawning, submitting, running, completed, failed]
+          description: >-
+            Fine-grained lifecycle phase: preparing → spawning (when a new pod
+            is needed) → submitting → running → completed/failed. Written by
+            every server-side submission path.
+        podUrl:
+          type: string
+          description: Normalized pod URL selected for this run.
+        promptId:
+          type: string
+          description: ComfyUI prompt_id from the pod's POST /prompt acknowledgement.
+        startedDate:
+          type: string
+          format: date-time
+          description: ISO timestamp when the pod accepted the prompt.
+        attempts:
+          type: integer
+          description: Number of POST /prompt submission attempts.
+        prompt:
+          type: object
+          additionalProperties: true
+          description: >-
+            The ORIGINAL workflow json snapshot (v0.4/v1 editor format — the
+            lossless document: positions, links, widget values, groups).
+            Converted to the flat API prompt server-side when submitted to a
+            cloud pod, and the verbatim copy source for "create a workflow from
+            this generation".
+        result:
+          type: array
+          description: Generated outputs (images, videos, audio).
+          items:
+            $ref: '#/components/schemas/GenerationResultItem'
+
+    UpdateGenerationRequest:
+      type: object
+      description: >-
+        Partial update for a generation entry. Only include fields that should
+        change; omitted fields retain their current values.
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        result:
+          type: array
+          description: >-
+            Replacement result array. Inline `data:` payloads are moved to
+            asset files on write; the stored json keeps only `file:` references.
+          items:
+            $ref: '#/components/schemas/GenerationResultItem'
+        generatedTime:
+          type: string
+          nullable: true
+          description: Human-readable generation duration (e.g. "12.5s").
+        completedDate:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+          description: >-
+            New display title. Omitted leaves the current title unchanged; null
+            clears it (clients fall back to `id`). The generation id is never
+            rewritten by a title update.
+        runRequested:
+          type: boolean
+        phase:
+          type: string
+          enum: [preparing, spawning, submitting, running, completed, failed]
+        podUrl:
+          type: string
+        promptId:
+          type: string
+        startedDate:
+          type: string
+          format: date-time
+        attempts:
+          type: integer
+
+    GenerationResultItem:
+      type: object
+      description: A single result from a generation (image, video, or audio).
+      required: [type, url, mimeType, size, nodeId]
+      properties:
+        type:
+          type: string
+          enum: [image, video, audio]
+        url:
+          type: string
+          description: >-
+            Persisted location of the result. Shapes:
+            - `file:<index>.<ext>` (the only shape stored going forward) — the
+              payload is a plain file in the generation's assets folder
+              (`generation/{generate_id}/`); the json carries only this small
+              reference. Serve it via GET .../result/{index}, which
+              302-redirects to the static /v1/comfy/media mount. Host-relative
+              by design: no server address is baked in, so the same json works
+              on localhost and over the LAN alike.
+            - `data:` URL (base64, legacy generations — migrated to `file:` on
+              first read: the bytes are moved to an asset file and the json
+              rewritten).
+            - Remote http(s) URL.
+            Blob URLs are intentionally never stored; they die with the page
+            session.
+        mimeType:
+          type: string
+          example: image/png
+        size:
+          type: integer
+          description: Size in bytes.
+        nodeId:
+          type: string
+          description: The workflow node that produced this result.
+
+    GenerationResultMeta:
+      type: object
+      description: >-
+        A GenerationResultItem WITHOUT its `url` field — the display metadata
+        carried by GenerationSummary entries so clients can label results and
+        build serving URLs without pulling the payload.
+      required: [type, mimeType, size, nodeId]
+      properties:
+        type:
+          type: string
+          enum: [image, video, audio]
+        mimeType:
+          type: string
+          example: image/png
+        size:
+          type: integer
+          description: Size in bytes.
+        nodeId:
+          type: string
+          description: The workflow node that produced this result.
+
+    GenerationLogResponse:
+      type: object
+      description: >-
+        A generation's .log event trail — the timestamped text the server-side
+        run paths write next to the generation json. Synthesized from the
+        generation json when no .log file exists; served in full at any size.
+      required: [log]
+      properties:
+        log:
+          type: string
+          description: The log trail as plain text (one timestamped line per event).
+
+    # ── Cloud ──────────────────────────────────────────────────────
+
+    CloudPodRequest:
+      type: object
+      description: >-
+        Request body for POST /v1/comfy/cloud.
+        - `{"gpu": "4090"}` or `{"gpu": "...", "name": "..."}` → spawns a new
+          pod on that GPU (the GPU's spawner servers are tried in order; 503
+          when none can spawn it).
+        - `{"pod_url": "<url>"}` → checks status of an existing pod (adopting
+          its persistent websocket when the server does not track it yet).
+      properties:
+        gpu:
+          type: string
+          description: >-
+            GPU to spawn the pod on (create mode). Must be a key of the
+            server's comfyCloudServiceEndpoint registry. Unknown keys are
+            rejected with 400 and the list of available GPUs.
+          example: '4090'
+        name:
+          type: string
+          description: Optional name for the spawned pod (create mode only).
+        pod_url:
+          type: string
+          format: uri
+          description: >-
+            Native ComfyUI URL of an existing pod. When provided, the endpoint
+            reuses (or opens and registers) the pod's single persistent
+            websocket and returns the pod's health/model fields instead of
+            creating a new pod.
+          example: 'https://test-pod-abc123.beam.cloud:8188'
+
+    CloudCreateResponse:
+      type: object
+      description: >-
+        Response from spawning a new ComfyUI pod via the configured cloud
+        spawner. The spawner URL answers a 301/302 redirect; pod_url is the
+        Location URL. This response is only sent AFTER the pod's persistent
+        websocket connected and is held in server memory — a fresh pod that
+        refuses the socket answers 502 instead. health/models_dir/models are
+        the post-connect status probe (best effort); `error` is present only
+        when that enrichment failed.
+      required: [pod_url]
+      properties:
+        pod_url:
+          type: string
+          format: uri
+          description: >-
+            Public native ComfyUI URL of the spawned pod (from the spawner's
+            redirect Location). Its websocket is already connected and
+            registered.
+          example: 'https://test-pod-abc123.beam.cloud:8188'
+        gpu:
+          type: string
+          description: Echo of the requested GPU.
+          example: '4090'
+        spawner:
+          type: string
+          description: >-
+            Name of the spawner server that won the fallback chain (or
+            "override" for an operator spawnerUrl).
+          example: lancer
+        health:
+          $ref: '#/components/schemas/ComfyHealthResponse'
+        models_dir:
+          type: string
+          description: >-
+            Always empty for the native ComfyUI pods this build serves — the
+            historical status field is retained, but no model listing is used.
+          example: ''
+        models:
+          $ref: '#/components/schemas/ModelsListing'
+        error:
+          type: string
+          description: Present only when the post-connect stats enrichment failed.
+
+    CloudPodStatusResponse:
+      type: object
+      description: >-
+        Health and model listing for a running ComfyUI pod. Returned when
+        POST /v1/comfy/cloud is called with a pod_url. The health is based on
+        the pod's server-managed persistent websocket (reused or adopted by
+        this call), records the optional root HTTP check, and is enriched with
+        native GET /system_stats when it answers.
+      required: [health, models_dir, models]
+      properties:
+        health:
+          $ref: '#/components/schemas/ComfyHealthResponse'
+        models_dir:
+          type: string
+          description: >-
+            Always empty for the native ComfyUI pods this build serves — the
+            native server lists no models.
+          example: ''
+        models:
+          $ref: '#/components/schemas/ModelsListing'
+
+    CloudPodListEntry:
+      type: object
+      description: >-
+        One cloud pod tracked by the server. There is exactly one persistent
+        websocket per cloud pod, opened when the pod was created/adopted and
+        held in memory until the cloud server terminates it. Termination
+        happens when the pod becomes unreachable after the bounded reconnect
+        window, or when its queue has been empty for the configured idle
+        timeout (default 120 s). A reconnecting pod stays registered and
+        reports `active: false` until the reconnect loop settles.
+      required: [pod_url, client_id, active, prompts, queue, connectedAt]
+      properties:
+        pod_url:
+          type: string
+          format: uri
+          description: >-
+            Normalized native ComfyUI URL of the pod (the registry key —
+            URL.toString() form, so a bare host carries a trailing slash).
+          example: 'https://test-pod-abc123.beam.cloud:8188/'
+        gpu:
+          type: string
+          description: GPU the pod was spawned on, when known (create echo).
+          example: '4090'
+        name:
+          type: string
+          description: Optional name given at spawn time.
+          example: my-comfy-pod
+        client_id:
+          type: string
+          description: >-
+            The 32-char hex client_id of the pod's SHARED persistent websocket.
+            Every prompt submitted to this pod is bound to it; the server
+            demultiplexes the socket's events by prompt_id.
+          example: abc123def4567890fedcba0987654321
+        active:
+          type: boolean
+          description: >-
+            The pod's server-managed websocket is currently open (false while
+            the bounded reconnect loop runs).
+        prompts:
+          type: integer
+          description: >-
+            Number of prompts currently being processed by this pod (queue
+            length plus prompt submissions still being registered).
+          example: 2
+        queue:
+          type: array
+          description: >-
+            The pod's authoritative, insertion-ordered queue record. Clients
+            mirror this list; they never track queue state themselves. An entry
+            is created when its prompt is registered, flips queued → running at
+            execution_start, and drops out at the run's terminal event.
+          items:
+            $ref: '#/components/schemas/CloudPodQueueEntry'
+        connectedAt:
+          type: string
+          format: date-time
+          description: ISO timestamp when the persistent websocket connected.
+
+    CloudPodQueueEntry:
+      type: object
+      description: >-
+        One prompt queued on a cloud pod — the server's authoritative queue
+        record for that instance. Lifetime follows the POD's execution, not the
+        consumer's: a canceled direct stream stays queued until ComfyUI
+        finishes it.
+      required: [prompt_id, number, status, queuedAt, startedAt]
+      properties:
+        prompt_id:
+          type: string
+          description: ComfyUI prompt_id — the routing key on the pod's shared socket.
+          example: f0c1a2b3-1234-5678-9abc-def012345678
+        number:
+          type: integer
+          nullable: true
+          description: ComfyUI queue position from the POST /prompt ack, when numeric.
+          example: 3
+        status:
+          type: string
+          enum: [queued, running]
+          description: >-
+            queued = accepted onto the pod, awaiting execution; running = the
+            pod's socket delivered execution_start for this prompt.
+        workflow_id:
+          type: string
+          description: >-
+            Workflow id lifted from the submission's extra_data (server-side
+            processing mode). Absent otherwise.
+        generation_id:
+          type: string
+          description: >-
+            Generation id lifted from the submission's extra_data (server-side
+            processing mode). Absent otherwise.
+        queuedAt:
+          type: string
+          format: date-time
+          description: ISO timestamp when the server registered the prompt on this pod.
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: ISO timestamp of the queued → running flip (execution_start).
+
+    CloudPodListResponse:
+      type: object
+      description: >-
+        The server's available GPU keys and active cloud pods — what
+        GET /v1/comfy/cloud returns. Clients use available_gpus for the
+        New-pod picker and mirror the pods array for their pod buttons.
+      required: [available_gpus, pods]
+      properties:
+        available_gpus:
+          type: array
+          description: >-
+            Exact keys of the server's comfyCloudServiceEndpoint registry.
+            The values are accepted by POST /v1/comfy/cloud as the gpu field.
+          items:
+            type: string
+        pods:
+          type: array
+          items:
+            $ref: '#/components/schemas/CloudPodListEntry'
+
+    ComfyHealthResponse:
+      type: object
+      description: >-
+        Status of a pod whose persistent ComfyUI websocket is connected,
+        enriched with GET /system_stats when it answers. The websocket is
+        authoritative; the root HTTP check is diagnostic only and may fail
+        independently.
+      required: [healthy, checked]
+      properties:
+        healthy:
+          type: boolean
+          example: true
+        checked:
+          type: object
+          required: [http_ok, websocket]
+          properties:
+            http_ok:
+              type: boolean
+              description: The pod's root URL answered successfully.
+            websocket:
+              type: boolean
+              description: The server-managed websocket is held (always true here).
+        system_stats:
+          $ref: '#/components/schemas/ComfySystemStats'
+
+    ComfySystemStats:
+      type: object
+      description: >-
+        Subset of ComfyUI's GET /system_stats body (forwarded verbatim; extra
+        keys pass through).
+      additionalProperties: true
+      properties:
+        system:
+          type: object
+          additionalProperties: true
+          properties:
+            os:
+              type: string
+              example: linux
+            ram_total:
+              type: integer
+              format: int64
+              example: 25728937984
+            ram_free:
+              type: integer
+              format: int64
+              example: 20000000000
+            comfyui_version:
+              type: string
+              example: '0.3.27'
+            python_version:
+              type: string
+              example: '3.10.12'
+            pytorch_version:
+              type: string
+              example: '2.5.1+cu130'
+        devices:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              name:
+                type: string
+                example: NVIDIA GeForce RTX 4090
+              type:
+                type: string
+                example: cuda
+              index:
+                type: integer
+                example: 0
+              vram_total:
+                type: integer
+                format: int64
+                example: 25769803776
+              vram_free:
+                type: integer
+                format: int64
+                example: 25600000000
+              torch_vram_total:
+                type: integer
+                format: int64
+              torch_vram_free:
+                type: integer
+                format: int64
+
+    ModelsListing:
+      type: object
+      description: >-
+        Recursive listing of the pod's models directory. Each KEY is a top-level
+        model subfolder name (e.g. checkpoints, loras, vae, clip, controlnet);
+        each VALUE is the sorted list of file names found anywhere under that
+        subfolder. Empty for direct native ComfyUI pods.
+      additionalProperties:
+        type: array
+        items:
+          type: string
+      example:
+        checkpoints:
+          - sd_xl_base_1.0.safetensors
+        loras:
+          - wan/lightning_4steps.safetensors
+        vae:
+          - sdxl_vae.safetensors
+
+    # ── Prompt ─────────────────────────────────────────────────────
+
+    CloudPromptRequest:
+      type: object
+      description: >-
+        Request body for POST /v1/comfy/cloud/prompt. Sends a ComfyUI workflow
+        graph to a spawned native ComfyUI pod. The pod must already hold its
+        single server-managed websocket (spawned/adopted via
+        POST /v1/comfy/cloud or the run placement policy); this endpoint
+        submits over HTTP POST /prompt bound to the shared socket's client_id
+        and consumes the run's events from the shared socket, demultiplexed by
+        prompt_id.
+      required: [pod_url, prompt]
+      properties:
+        pod_url:
+          type: string
+          format: uri
+          description: >-
+            Native ComfyUI URL of the spawned pod (obtained from the create
+            endpoint's pod_url field). Must be registered and
+            websocket-connected on this server, otherwise 502.
+          example: 'https://test-pod-abc123.beam.cloud:8188'
+        prompt:
+          type: object
+          additionalProperties: true
+          description: >-
+            The workflow document to execute — the ORIGINAL workflow json
+            (v0.4/v1 editor format, what generations store). The server
+            converts it to the flat API prompt ({"<nodeId>": {"class_type",
+            "inputs"}}) before forwarding to the pod; documents already in API
+            prompt format are passed through unchanged.
+        client_id:
+          type: string
+          description: >-
+            Optional compatibility field — ignored. Every prompt is submitted
+            under the pod's SHARED websocket client_id, and the server
+            demultiplexes the single socket by prompt_id.
+          example: abc123def4567890fedcba0987654321
+        extra_data:
+          type: object
+          additionalProperties: true
+          description: Optional. Passed through to ComfyUI's extra_data field.
+        front:
+          type: boolean
+          description: Optional. Forwarded to ComfyUI POST /prompt queue-front flag.
+        number:
+          type: number
+          description: Optional. Forwarded to ComfyUI POST /prompt.
+        workflow_id:
+          type: string
+          description: >-
+            Optional. When provided together with generation_id, enables
+            server-side processing: the server registers a prompt_id
+            subscriber, traces every routed event into the generation's
+            sibling .log file (one log per prompt), and keeps the generation
+            json updated. The request returns 202 immediately — clients poll
+            GET /v1/comfy/workflows/{id}/generate for progress.
+          example: a1b2c3d4
+        generation_id:
+          type: string
+          description: >-
+            Generation entry id to update while processing (server-side
+            processing mode only).
+          example: '20260729-101530'
+
+    CloudPromptAcceptedResponse:
+      type: object
+      description: >-
+        Accepted receipt from server-side processing mode. The run's events are
+        consumed by the server; poll the generation endpoints for progress.
+      required: [accepted, workflow_id, generation_id, client_id]
+      properties:
+        accepted:
+          type: boolean
+          example: true
+        workflow_id:
+          type: string
+        generation_id:
+          type: string
+        client_id:
+          type: string
+          description: >-
+            The 32-char hex client_id of the pod's SHARED persistent websocket
+            — every prompt on this pod is submitted under it, and the server
+            demultiplexes the socket's events by prompt_id.
+          example: abc123def4567890fedcba0987654321
+        prompt_id:
+          type: string
+          nullable: true
+          description: >-
+            The ComfyUI prompt_id assigned by the pod (from the POST /prompt
+            acknowledgement) — the routing key for this run's events and its
+            .log trail on the shared socket.
+          example: f0c1a2b3-1234-5678-9abc-def012345678
+
+    CloudStreamEvent:
+      type: object
+      description: >-
+        One line in the application/x-ndjson stream returned by
+        POST /v1/comfy/cloud/prompt in direct mode. Every event is
+        {"type": "<EventType>", "data": <event-specific>} on a single line,
+        terminated by \n. The first line is the prompt_queued envelope carrying
+        the pod's POST /prompt acknowledgement; the stream ends at prompt_done
+        (success) or execution_error / prompt_error (failure).
+      required: [type, data]
+      properties:
+        type:
+          type: string
+          description: >-
+            Event type discriminator. Common values: prompt_queued,
+            prompt_done, prompt_error, status, execution_start,
+            execution_cached, progress, executing, executed, execution_error,
+            execution_success, execution_interrupted, server_client_data,
+            imagepreview.update, binary. Native ComfyUI event types pass
+            through unchanged.
+        data:
+          type: object
+          additionalProperties: true
+          description: Event-specific payload.

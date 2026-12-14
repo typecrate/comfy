@@ -1,0 +1,143 @@
+# =============================================================================
+# typecrate-comfy - the Rust-native ComfyUI control plane behind `@typecrate/comfy`.
+#
+# WHY a standalone `[workspace]` here (and not a crate under root `rust/crates`):
+# the package lives at packages/typecrate/comfy, and the root workspace
+# (../../../Cargo.toml) only globs `members = ["rust/crates/*"]`. Without an
+# explicit workspace boundary cargo walks up, finds the root workspace and fails
+# with "current package believes it's in a workspace when it's not". Declaring
+# `[workspace]` here keeps the requested location and leaves the root workspace
+# untouched - the same shape packages/typecrate/{harness,services} use.
+#
+# What is still inherited from the repo root (cargo config discovery walks up
+# from the cwd, independently of workspace membership):
+#   target-dir = ".rust/target"          -> artifacts stay inside the repo
+#   [env] TMP/TEMP/TMPDIR = Temp/rust    -> child processes never use OS temp
+#   rust-toolchain.toml channel 1.99.1   -> pinned toolchain
+#
+# Native-only on purpose: this is a server (axum + tokio + filesystem
+# persistence), so the whole dependency list is the native runtime and there is
+# no wasm32 target gating.
+#
+# DEPENDENCY POLICY: the foundation (T5) only uses tokio/serde/serde_json/
+# base64/thiserror/chrono/futures-util, but every crate the later cloud sockets,
+# run orchestrator and HTTP gateway need is pinned NOW so the package graph and
+# Cargo.lock stop moving between waves (the port is one workspace, not a
+# dependency chain handed between agents). Unused-but-declared deps are cheap:
+# cargo builds only what code reaches.
+# =============================================================================
+
+[workspace]
+# 3 = the edition-2024 default (matches the root workspace): per-target
+# feature resolution.
+resolver = "3"
+
+[package]
+name = "typecrate-comfy"
+# Crate name == npm name with `@` dropped and `/` replaced by `-`
+# (rust/README.md "Name mapping rule").
+version = "1.0.2"                       # mirrors the npm line in package.json
+edition = "2024"
+rust-version = "1.99"                   # same floor as the root workspace
+license = "MIT"
+publish = false                         # consumed by path, never published
+description = "Rust-native ComfyUI workflow/generation control plane: the /v1/comfy server ported from packages/underload/comfy."
+
+[lib]
+name = "typecrate_comfy"                # in Rust code: `use typecrate_comfy::...`
+path = "src/lib.rs"
+
+# The `/v1/comfy` executable: `src/bin/server.rs` is the real CLI over
+# `src/server.rs` (gateway 9000 + cloud 9300 + workflows 9350, one shared
+# runtime). The target name is the stable artifact scripts/docs refer to.
+[[bin]]
+name = "typecrate-comfy-server"
+path = "src/bin/server.rs"
+
+[dependencies]
+# The `/v1/comfy` mount: JSON bodies, query strings (workflow search `q`) and
+# the persistent ComfyUI websocket (`ws`).
+axum = { version = "0.8", features = ["json", "query", "ws"] }
+# Multi-thread runtime, `#[tokio::main]`/`#[tokio::test]`, filesystem IO, the
+# per-generation lock primitives, timers for pod queues and signal handling for
+# graceful shutdown.
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "time",
+    "sync",
+    "signal",
+    "fs",
+    "io-util",
+] }
+# Derives for the wire contract.
+serde = { version = "1", features = ["derive"] }
+# `preserve_order`: a workflow/prompt document's own key order round-trips
+# through this server byte-for-byte (the dashboard compares/edits JSON with
+# stable key order). `arbitrary_precision`: number literals survive verbatim -
+# ComfyUI seeds routinely exceed 2^53 and some exceed u64, and a JS client's
+# `1e+21` must come back out as the same literal. Both features are verified
+# compatible with flatten-based request structs in this crate's tests.
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+# Cloud pod spawner calls / result downloads. rustls: no OpenSSL on any host.
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "stream",
+    "rustls-tls",
+] }
+# The one persistent ComfyUI websocket per pod (cloud wave). The rustls
+# feature is REQUIRED for `wss://` pods: without it the handshake only speaks
+# plain `ws://` and every TLS pod fails at connect. WebPKI roots keep the
+# binary self-contained (no system CA dependency); reqwest uses the same
+# rustls stack, so the process has one TLS implementation.
+tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+# Stream pumping: concurrent workflow/generation scans here, pod NDJSON later.
+futures-util = "0.3"
+# Cancellation/watch channels for pod queues and run tracking.
+tokio-util = { version = "0.7", features = ["rt"] }
+# The embedded `typecrate-services` bridge owns a finished `Router<()>` and
+# needs `ServiceExt::oneshot` to dispatch one request through it without binding
+# a socket. `util` is the feature that provides `oneshot`; tower is already in
+# axum's graph, so this adds no new crate to the build.
+tower = { version = "0.5", features = ["util"] }
+# Raw NDJSON / media byte buffers.
+bytes = "1"
+# Legacy inline `data:` base64 result payloads (migration) and, later, the
+# direct-result fallback streaming path.
+base64 = "0.22"
+# Unique ids for temp files, run/queue correlation keys and any opaque ids the
+# cloud registry needs.
+uuid = { version = "1", features = ["v4"] }
+# Parsing/validating podUrl exactly as `new URL(...)` did in the run
+# orchestrator.
+url = "2"
+# The one error enum the storage layer exposes.
+thiserror = "2"
+# Structured diagnostics; the cloud/run waves log pod lifecycle through it.
+tracing = "0.1"
+# UTC ISO-millis timestamps (`new Date().toISOString()`) and the LOCAL
+# `YYYYMMDD-HHMMSS` id shape (`date.getFullYear()`/`getMonth()`/...).
+# `clock` supplies `Local::now()`; the exact formatting lives in src/time.rs.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+# Tests drive concurrent futures and the async store surface; `full` avoids
+# per-test feature plumbing.
+tokio = { version = "1", features = ["full"] }
+
+# Lint policy copied from the root workspace ([workspace.lints]) because a
+# standalone workspace does not inherit another workspace's lint table.
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Release profile mirrors packages/typecrate/harness (and the root workspace).
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
