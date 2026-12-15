@@ -13,7 +13,7 @@
 // packages/underload/comfy and distribution/comfy-dashboard). This port
 // intentionally snapshots the static registry, matching the server oracle.
 //
-// Important parity detail: 542 of the 625 registered node types intentionally
+// Important parity detail: 542 of the 626 registered node types intentionally
 // have an empty static widget list. The TypeScript compiler treats those as
 // "registered" (so it does NOT infer names from converted inputs) and drops
 // their widget values. Reproducing that — rather than falling back to heuristic

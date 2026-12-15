@@ -305,7 +305,7 @@ fn registry_contains_every_extracted_node_type() {
         .map(str::to_string)
         .collect();
 
-    assert_eq!(actual.len(), 625, "expected the full 625-entry registry");
+    assert_eq!(actual.len(), 626, "expected the full 626-entry registry");
     assert_eq!(
         actual, keys,
         "generated Rust node types differ from TS registry"
@@ -317,7 +317,7 @@ fn registry_layouts_match_typescript_metadata_exactly() {
     let layouts: Value = serde_json::from_str(include_str!("testdata/registry_layouts.json"))
         .expect("layouts fixture");
     let layouts = layouts.as_array().expect("layout array");
-    assert_eq!(layouts.len(), 625);
+    assert_eq!(layouts.len(), 626);
 
     for layout in layouts {
         let key = layout["key"].as_str().unwrap();
@@ -400,8 +400,8 @@ fn registry_layouts_match_typescript_metadata_exactly() {
 
     let meta: Value =
         serde_json::from_str(include_str!("testdata/registry_meta.json")).expect("meta fixture");
-    assert_eq!(meta["nodeTypeCount"].as_u64(), Some(625));
-    assert_eq!(meta["widgetCount"].as_u64(), Some(294));
+    assert_eq!(meta["nodeTypeCount"].as_u64(), Some(626));
+    assert_eq!(meta["widgetCount"].as_u64(), Some(298));
     assert_eq!(
         meta["canonicalSha256"].as_str(),
         Some("ae22af52b6bb4804257ef3696d8891df4b843628adf7c37a81eda5ec8472d4e1")
@@ -471,6 +471,131 @@ fn registry_representative_positional_mappings_are_exact() {
             .unwrap()
             .prompt_defaults,
         &[("low_vram", RegistryDefault::Bool(false))]
+    );
+}
+
+// ── Failed-generation regression: SkipLayerGuidanceDiTSimple ───────────────
+//
+// 2026-12-15 parity addition (see the registry_data.rs header): the core
+// ComfyUI node was missing from the extracted 2026-12-06 snapshot, so the
+// compiler treated it as widgetless and dropped every widget input. ComfyUI
+// then rejected the prompt with `required_input_missing` (failed generations
+// 1-8). The workflow below mirrors the failed generation exactly:
+// `widgets_values: ["", "22", 0, 0.5]` with `model` supplied as a real link,
+// never as a widget. The two-node graph keeps the node alive through the sort
+// (sort.rs drops nodes that have no links at all).
+
+#[test]
+fn skip_layer_guidance_dit_simple_emits_all_widget_inputs() {
+    // Static registry parity: exactly four widgets in `widgets_values` order,
+    // with the labels/types/defaults transcribed from the TS registry.
+    let entry = registry::entry("SkipLayerGuidanceDiTSimple").expect("registry entry");
+    assert_eq!(
+        entry
+            .widgets
+            .iter()
+            .map(|widget| (
+                widget.name,
+                widget.label,
+                widget.widget_type,
+                widget.default
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (
+                "double_layers",
+                "Double Layers",
+                "STRING",
+                Some(RegistryDefault::Str("7, 8, 9"))
+            ),
+            (
+                "single_layers",
+                "Single Layers",
+                "STRING",
+                Some(RegistryDefault::Str("7, 8, 9"))
+            ),
+            (
+                "start_percent",
+                "Start Percent",
+                "FLOAT",
+                Some(RegistryDefault::UInt(0))
+            ),
+            (
+                "end_percent",
+                "End Percent",
+                "FLOAT",
+                Some(RegistryDefault::UInt(1))
+            ),
+        ],
+        "SkipLayerGuidanceDiTSimple widget layout must match the TS registry"
+    );
+    assert_eq!(entry.prompt_defaults.len(), 0);
+    assert_eq!(entry.serializer, None);
+    assert_eq!(entry.widget_label, None);
+
+    let raw: Value = serde_json::from_str(
+        r#"{
+            "version": 1,
+            "nodes": [
+                {
+                    "id": 1,
+                    "type": "CheckpointLoaderSimple",
+                    "mode": 0,
+                    "outputs": [{"name": "MODEL", "type": "MODEL", "links": [1], "slot_index": 0}],
+                    "widgets_values": ["model.safetensors"]
+                },
+                {
+                    "id": 2,
+                    "type": "SkipLayerGuidanceDiTSimple",
+                    "mode": 0,
+                    "inputs": [{"name": "model", "type": "MODEL", "link": 1}],
+                    "outputs": [{"name": "MODEL", "type": "MODEL", "links": [], "slot_index": 0}],
+                    "widgets_values": ["", "22", 0, 0.5]
+                }
+            ],
+            "links": [
+                {"id": 1, "origin_id": 1, "origin_slot": 0, "target_id": 2, "target_slot": 0, "type": "MODEL"}
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    let result = workflow_to_api_prompt(&raw).unwrap();
+
+    // Full prompt equality pins every input name and value. Before the registry
+    // entry existed, node "2" compiled to `{"model": ["1", 0]}` only — the four
+    // required inputs below were absent.
+    let expected = json!({
+        "1": {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": "model.safetensors"}
+        },
+        "2": {
+            "class_type": "SkipLayerGuidanceDiTSimple",
+            "inputs": {
+                "double_layers": "",
+                "single_layers": "22",
+                "start_percent": 0,
+                "end_percent": 0.5,
+                "model": ["1", 0]
+            }
+        }
+    });
+    assert_eq!(result, expected);
+
+    // Insertion order matters for parity with the TS oracle (serde_json runs
+    // with `preserve_order`): widgets first in `widgets_values` order, then the
+    // linked connection applied last.
+    let inputs = result["2"]["inputs"].as_object().expect("inputs object");
+    assert_eq!(
+        inputs.keys().map(String::as_str).collect::<Vec<_>>(),
+        [
+            "double_layers",
+            "single_layers",
+            "start_percent",
+            "end_percent",
+            "model"
+        ]
     );
 }
 

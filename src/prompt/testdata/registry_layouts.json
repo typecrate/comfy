@@ -5468,6 +5468,42 @@
     "widgetLabel": null
   },
   {
+    "key": "SkipLayerGuidanceDiTSimple",
+    "widgets": [
+      {
+        "name": "double_layers",
+        "label": "Double Layers",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "7, 8, 9"
+      },
+      {
+        "name": "single_layers",
+        "label": "Single Layers",
+        "widgetType": "STRING",
+        "hasDefault": true,
+        "default": "7, 8, 9"
+      },
+      {
+        "name": "start_percent",
+        "label": "Start Percent",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 0
+      },
+      {
+        "name": "end_percent",
+        "label": "End Percent",
+        "widgetType": "FLOAT",
+        "hasDefault": true,
+        "default": 1
+      }
+    ],
+    "promptDefaults": [],
+    "serializer": null,
+    "widgetLabel": null
+  },
+  {
     "key": "SkipLayerGuidanceWanVideo",
     "widgets": [],
     "promptDefaults": [],
