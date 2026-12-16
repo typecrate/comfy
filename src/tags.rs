@@ -124,6 +124,22 @@ pub fn parse_tags_query(raw: &str) -> Result<Vec<String>, TagError> {
     normalize_tags(&values)
 }
 
+/// Parse the OPTIONAL `tags` query of the global result list
+/// (`GET /v1/comfy/results`) into the normalized AND-set.
+///
+/// Missing/blank/separator-only input (`""`, `"  "`, `", ,"`) means "no tag
+/// filtering" and yields an empty vector; non-blank input goes through
+/// [`parse_tags_query`], so the same trim/dedupe/bounds/control-character rules
+/// apply as on the required tag-search route (which keeps its own parser and
+/// refuses blank queries unchanged). The HTTP layer applies first-occurrence
+/// semantics to repeated `tags` parameters before calling this.
+pub fn parse_optional_tags_query(raw: &str) -> Result<Vec<String>, TagError> {
+    if raw.split(',').all(|value| js_trim(value).is_empty()) {
+        return Ok(Vec::new());
+    }
+    parse_tags_query(raw)
+}
+
 /// Validate + normalize one tag list (the shared core of both parsers).
 ///
 /// Order is deliberate and deterministic for a payload with several defects:

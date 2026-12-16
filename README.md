@@ -16,7 +16,8 @@ operation, route, payload and schema matches except the listener-port prose
 neither serves nor documents: the workflow chat route
 (`/v1/comfy/workflows/{id}/chat/{chatboxKey}`), per-image result tags
 (`PUT .../result/{index}/tags`) with the global tag search
-(`GET /v1/comfy/results/search?tags=a,b`), the generation `title` field, the
+(`GET /v1/comfy/results/search?tags=a,b`) and the global paginated result list
+(`GET /v1/comfy/results`), the generation `title` field, the
 `/run` request `namePrefix` field, and the short LOCAL `DDHHMMSS` generation
 fallback stamp (workflow folder ids keep `YYYYMMDD-HHMMSS`). See
 `knowledge.md`, "Deliberate deviations". The dashboard targets this gateway on
@@ -86,7 +87,7 @@ src/time.rs                   UTC ISO-millis timestamps + LOCAL workflow YYYYMMD
 src/tags.rs                   per-result tag normalization/validation (Rust-only capture/search rules)
 src/store/mod.rs              ComfyStore, path safety, per-file locks, atomic writes
 src/store/workflow.rs         workflow CRUD, search, metadata extraction
-src/store/generation.rs       generation CRUD, tags, tag search, assets, migration, logs, reconciliation
+src/store/generation.rs       generation CRUD, tags, tag search, global result list, assets, migration, logs, reconciliation
 src/preferences.rs            {{preference}} profile reads + resolver
 src/active_runs.rs            process-local active-run registry
 src/prompt/**                 workflow -> ComfyUI API-prompt assembly

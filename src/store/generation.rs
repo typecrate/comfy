@@ -21,9 +21,12 @@
 //! in this same json. [`ComfyStore::update_result_tags`] replaces one item's
 //! whole set under the per-record lock (terminal generations only: the
 //! tracker's terminal persistence replaces the whole result array, so a
-//! mid-run write would be lost), and [`ComfyStore::search_results_by_tags`]
-//! sweeps every workflow for image items carrying ALL requested tags. A record
-//! without tags reads as untagged; no migration exists or is needed.
+//! mid-run write would be lost), [`ComfyStore::search_results_by_tags`]
+//! sweeps every workflow for image items carrying ALL requested tags, and
+//! [`ComfyStore::list_result_items`] is the read-only global inventory used by
+//! `GET /v1/comfy/results` (all result kinds/untagged included by default with
+//! optional tag/text/kind filters and pagination). A record without tags reads
+//! as untagged; no migration exists or is needed.
 //!
 //! ORDERING CONTRACT of [`ComfyStore::create_generation`] (relied on by
 //! `POST .../run`):
@@ -50,7 +53,7 @@ use crate::base64_node::decode_base64_node;
 use crate::model::{
     FILE_URL_PREFIX, Field, GENERATION_DIRECTORY, GENERATION_JSON_EXTENSION, GenerationEntry,
     GenerationPatch, GenerationPhase, GenerationResultItem, GenerationResultKind, GenerationStatus,
-    GenerationSummary, WORKFLOW_META_FILE, result_mime_extension,
+    GenerationSummary, WORKFLOW_META_FILE, js_trim, result_mime_extension,
 };
 use crate::tags::tag_matches;
 use crate::time::{generation_timestamp_id, iso_millis};
@@ -150,7 +153,9 @@ pub enum TagUpdateOutcome {
     NonTerminal { status: GenerationStatus },
 }
 
-/// One result item matched by [`ComfyStore::search_results_by_tags`].
+/// One result item selected by a global result query
+/// ([`ComfyStore::search_results_by_tags`] or
+/// [`ComfyStore::list_result_items`]).
 ///
 /// The HTTP layer turns this into the `results[]` entry (adding the canonical
 /// result-serving URL); the store keeps only stored data so it never depends on
@@ -169,6 +174,44 @@ pub struct TaggedResultMatch {
     pub created_date: String,
     /// The matched item, including its stored tags.
     pub result: GenerationResultItem,
+}
+
+/// Neutral alias for [`TaggedResultMatch`] used by
+/// [`ComfyStore::list_result_items`], whose entries may be untagged and may be
+/// any supported media kind.
+pub type ResultItemMatch = TaggedResultMatch;
+
+/// Filter criteria for [`ComfyStore::list_result_items`]
+/// (`GET /v1/comfy/results`).
+///
+/// All fields are optional in effect: empty tags / absent query / `None` kind
+/// means "no filtering" for that dimension. The HTTP layer validates and
+/// normalizes query inputs before building this struct; the store also trims
+/// and folds the text needle defensively so direct store callers get the same
+/// matching semantics.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ResultItemFilter {
+    /// Normalized tags; every one must be present on the SAME item
+    /// (case-insensitive AND). Empty means no tag filter.
+    pub tags: Vec<String>,
+    /// Case-insensitive substring over the documented metadata fields;
+    /// `None`/blank after trim means no text filter. Implemented fields:
+    /// `workflowId`, `generationId`, generation `title`, result `nodeId`,
+    /// each stored result tag, and `mimeType`.
+    pub query: Option<String>,
+    /// Exact media-kind filter; `None` means every supported result kind.
+    pub kind: Option<GenerationResultKind>,
+}
+
+/// One filtered, sorted, paginated slice returned by
+/// [`ComfyStore::list_result_items`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResultItemPage {
+    /// The requested page of matches, in deterministic global order.
+    pub results: Vec<ResultItemMatch>,
+    /// Number of filtered matches BEFORE pagination (`limit`/`offset` applied
+    /// only to `results`).
+    pub total: usize,
 }
 
 /// Make a caller-provided generation name safe as a file/id base.
@@ -550,7 +593,9 @@ impl ComfyStore {
     /// breakers, so a pinned clock yields a reproducible answer.
     ///
     /// An empty request (which the HTTP parser already refuses) returns an
-    /// empty list rather than every tagged item.
+    /// empty list rather than every tagged item. The image-only / non-empty-tag
+    /// contract of this endpoint is unchanged by
+    /// [`ComfyStore::list_result_items`], which shares only the read-only scan.
     pub async fn search_results_by_tags(
         &self,
         tags: &[String],
@@ -560,7 +605,127 @@ impl ComfyStore {
         }
         // Fold the query once: both sides of a match are lowercased.
         let wanted: Vec<String> = tags.iter().map(|tag| tag.to_lowercase()).collect();
+        let mut matches = self
+            .collect_result_matches(|_workflow_id, _generation_id, _entry, _index, item| {
+                // Image-only: the tagging feature is image tagging, so
+                // video/audio items are never returned even if a hand-edited
+                // record carries tags on them.
+                item.kind == GenerationResultKind::Image
+                    // AND semantics on THIS item: every requested tag must be
+                    // present here. Tags on sibling items never combine to make
+                    // the generation match.
+                    && wanted
+                        .iter()
+                        .all(|tag| item.tags.iter().any(|stored| tag_matches(stored, tag)))
+            })
+            .await;
+        sort_result_matches(&mut matches);
+        Ok(matches)
+    }
 
+    /// Global, paginated inventory of generated result assets across every
+    /// workflow (`GET /v1/comfy/results`).
+    ///
+    /// This is the Gallery read endpoint's store half. It walks the SAME
+    /// read-only sweep as [`Self::search_results_by_tags`] (tolerant parse of
+    /// stored generation jsons, missing/corrupt records skipped, missing
+    /// database directory empty, no reconciliation/migration and no writes at
+    /// all). Every result item is eligible by default: tagged and untagged,
+    /// all supported media kinds and all workflows.
+    ///
+    /// Filtering (all optional, combined with AND):
+    ///   * `filter.tags`: every normalized tag must appear on the SAME item
+    ///     (case-insensitive AND; sibling items never combine);
+    ///   * `filter.query`: trimmed, case-insensitive substring over `workflowId`,
+    ///     `generationId`, generation `title`, result `nodeId`, each stored
+    ///     result tag, and `mimeType`;
+    ///   * `filter.kind`: exact media-kind match.
+    ///
+    /// Ordering matches the tag search exactly: `createdDate` descending, then
+    /// `workflowId`, `generationId` and `resultIndex` ascending. `total` is the
+    /// filtered count BEFORE pagination; `results` is the `offset`/`limit`
+    /// slice (an offset past the end is an empty page with the real total). The
+    /// HTTP layer validates limit/offset bounds before calling; a zero limit
+    /// still pages to empty.
+    pub async fn list_result_items(
+        &self,
+        filter: &ResultItemFilter,
+        limit: usize,
+        offset: usize,
+    ) -> Result<ResultItemPage, StoreError> {
+        // Fold tags and the text needle once; every item is tested with the
+        // same pre-lowercased values (Unicode lowercase, matching tag dedupe).
+        let wanted_tags: Vec<String> = filter.tags.iter().map(|tag| tag.to_lowercase()).collect();
+        let needle: Option<String> = filter
+            .query
+            .as_deref()
+            .map(js_trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_lowercase);
+        let kind_filter = filter.kind;
+
+        let mut matches = self
+            .collect_result_matches(|workflow_id, generation_id, entry, _index, item| {
+                // Exact media-kind filter when requested; omitted => all kinds.
+                if kind_filter.is_some_and(|kind| item.kind != kind) {
+                    return false;
+                }
+                // Tag filter: AND on THIS item, case-insensitive; empty set
+                // means no tag filter (unlike the tag-search endpoint).
+                if !wanted_tags.is_empty()
+                    && !wanted_tags
+                        .iter()
+                        .all(|tag| item.tags.iter().any(|stored| tag_matches(stored, tag)))
+                {
+                    return false;
+                }
+                // Text filter: case-insensitive substring over the documented
+                // metadata fields, tested independently so a match cannot span
+                // two fields. Each tag counts as its own field.
+                if let Some(needle) = needle.as_deref() {
+                    let matches_metadata = [
+                        Some(workflow_id),
+                        Some(generation_id),
+                        entry.title.as_deref(),
+                        Some(item.node_id.as_str()),
+                        Some(item.mime_type.as_str()),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|field| field.to_lowercase().contains(needle));
+                    let matches_tag = item
+                        .tags
+                        .iter()
+                        .any(|tag| tag.to_lowercase().contains(needle));
+                    if !matches_metadata && !matches_tag {
+                        return false;
+                    }
+                }
+                true
+            })
+            .await;
+        sort_result_matches(&mut matches);
+        let total = matches.len();
+        let results = matches.into_iter().skip(offset).take(limit).collect();
+        Ok(ResultItemPage { results, total })
+    }
+
+    /// Read-only sweep over every stored result item that satisfies
+    /// `matches_item`.
+    ///
+    /// Shared by [`Self::search_results_by_tags`] and
+    /// [`Self::list_result_items`] so both endpoints see the same file set and
+    /// reconciliation behavior (neither reconciles/migrates or writes): it
+    /// enumerates workflow folders with safe single-component names, flattens
+    /// every workflow's `.json` generation records, and reads them with bounded
+    /// concurrency. A record that disappears/fails to parse mid-sweep is
+    /// skipped, exactly like the list sweep; a missing database directory is an
+    /// empty result, never an error. Order is unspecified here - callers sort
+    /// with [`sort_result_matches`] for the deterministic contract.
+    async fn collect_result_matches<F>(&self, matches_item: F) -> Vec<TaggedResultMatch>
+    where
+        F: Fn(&str, &str, &GenerationEntry, usize, &GenerationResultItem) -> bool + Send + Sync,
+    {
         // Same enumeration shape as `list_workflows`: a missing database
         // directory is an empty result, never an error.
         let database_dir = self.workflows_dir();
@@ -586,8 +751,8 @@ impl ComfyStore {
             }
         }
 
-        // Flatten the database to (workflowId, generationId) pairs FIRST, so the
-        // bounded concurrency below caps generation reads across the whole
+        // Flatten the database to (workflowId, generationId) pairs FIRST, so
+        // the bounded concurrency below caps generation reads across the whole
         // database instead of one workflow at a time.
         let mut records: Vec<(String, String)> = Vec::new();
         for workflow_id in workflow_ids {
@@ -598,7 +763,7 @@ impl ComfyStore {
         }
 
         let per_record = stream::iter(records.into_iter().map(|(workflow_id, generation_id)| {
-            let wanted = wanted.clone();
+            let matches_item = &matches_item;
             async move {
                 let mut matches = Vec::new();
                 // A record that disappears/fails to parse mid-sweep is
@@ -608,19 +773,7 @@ impl ComfyStore {
                     return matches;
                 };
                 for (result_index, item) in entry.result.iter().enumerate() {
-                    // Image-only: the tagging feature is image tagging, so
-                    // video/audio items are never returned even if a
-                    // hand-edited record carries tags on them.
-                    if item.kind != GenerationResultKind::Image {
-                        continue;
-                    }
-                    // AND semantics on THIS item: every requested tag must be
-                    // present here. Tags on sibling items never combine to
-                    // make the generation match.
-                    let matched = wanted
-                        .iter()
-                        .all(|tag| item.tags.iter().any(|stored| tag_matches(stored, tag)));
-                    if !matched {
+                    if !matches_item(&workflow_id, &generation_id, &entry, result_index, item) {
                         continue;
                     }
                     matches.push(TaggedResultMatch {
@@ -639,9 +792,7 @@ impl ComfyStore {
         .collect::<Vec<_>>()
         .await;
 
-        let mut matches: Vec<TaggedResultMatch> = per_record.into_iter().flatten().collect();
-        sort_tagged_result_matches(&mut matches);
-        Ok(matches)
+        per_record.into_iter().flatten().collect()
     }
 
     /// Reconcile one generation against this process's active-run registry.
@@ -1064,7 +1215,7 @@ pub fn is_result_asset_file_name(file_name: &str) -> bool {
 /// stems whose name is a safe single path component.
 ///
 /// Shared by [`ComfyStore::list_generations`] and
-/// [`ComfyStore::search_results_by_tags`] so both sweep the same file set. A
+/// [`ComfyStore::collect_result_matches`] so both sweep the same file set. A
 /// missing/unreadable directory is an empty list (the "no records" contract),
 /// and a json whose stem is not a safe component (impossible for files this
 /// server writes) is ignored, never allowed to drive path construction.
@@ -1143,7 +1294,7 @@ fn sort_generation_summaries(mut summaries: Vec<GenerationSummary>) -> Vec<Gener
 /// `createdDate` descending (the same direction the per-workflow list uses),
 /// then `workflowId`, `generationId` and `resultIndex` ascending so equal
 /// stamps (a pinned clock) still produce a reproducible answer.
-fn sort_tagged_result_matches(matches: &mut [TaggedResultMatch]) {
+fn sort_result_matches(matches: &mut [TaggedResultMatch]) {
     matches.sort_by(|left, right| {
         right
             .created_date

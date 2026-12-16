@@ -76,14 +76,16 @@ use crate::base64_node::decode_base64_node;
 use crate::media::{RangeResolution, resolve_range, serve_media};
 use crate::model::{
     COMFY_WORKFLOWS_DIRECTORY, CreateWorkflowInput, Field, GenerationPatch, GenerationPhase,
-    GenerationResultItem, GenerationStatus, TagSearchResponse, TagSearchResult,
-    TagSearchResultItem, UpdateResultTagsResponse, WorkflowPatch, js_string, js_trim, js_truthy,
-    result_mime_extension,
+    GenerationResultItem, GenerationResultKind, GenerationStatus, ResultListResponse,
+    TagSearchResponse, TagSearchResult, TagSearchResultItem, UpdateResultTagsResponse,
+    WorkflowPatch, js_string, js_trim, js_truthy, result_mime_extension,
 };
 use crate::preferences::is_preference_profile;
-use crate::store::generation::{TagUpdateOutcome, is_result_asset_file_name};
+use crate::store::generation::{
+    ResultItemFilter, ResultItemMatch, TagUpdateOutcome, is_result_asset_file_name,
+};
 use crate::store::{ComfyStore, StoreError};
-use crate::tags::{TagError, parse_tags_body, parse_tags_query};
+use crate::tags::{TagError, parse_optional_tags_query, parse_tags_body, parse_tags_query};
 
 // ---------------------------------------------------------------------------
 // Route strings (public so the composer can assert/log the same table).
@@ -105,6 +107,12 @@ pub const WORKFLOW_RESULT_TAGS_ROUTE: &str =
     "/v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags";
 /// Global result search by tags (`GET`; Rust-only extension).
 pub const RESULT_SEARCH_ROUTE: &str = "/v1/comfy/results/search";
+/// Global paginated result list (`GET`; Rust-only extension).
+pub const RESULTS_ROUTE: &str = "/v1/comfy/results";
+/// Default page size of [`RESULTS_ROUTE`] when `limit` is omitted.
+pub const RESULT_LIST_DEFAULT_LIMIT: usize = 100;
+/// Maximum accepted `limit` of [`RESULTS_ROUTE`].
+pub const RESULT_LIST_MAX_LIMIT: usize = 200;
 /// One generation log trail (`GET`).
 pub const WORKFLOW_LOG_ROUTE: &str = "/v1/comfy/workflows/{id}/generate/{generate_id}/log";
 /// The static media mount (`GET` / `HEAD`), raw percent-encoded tail.
@@ -133,6 +141,11 @@ const PREFERENCE_PROFILE_ERROR: &str = "Query parameter \"profile\" must be a sa
 const PREFERENCE_BODY_ERROR: &str = "Request body must be a JSON object";
 const PREFERENCE_UPDATES_ERROR: &str =
     "Each preference variable must be a JSON object of versioned values or null";
+/// Validation copy for [`RESULTS_ROUTE`]'s pagination/media-kind query values.
+const RESULT_LIST_LIMIT_ERROR: &str =
+    "Query parameter \"limit\" must be an integer between 1 and 200";
+const RESULT_LIST_OFFSET_ERROR: &str = "Query parameter \"offset\" must be a non-negative integer";
+const RESULT_LIST_TYPE_ERROR: &str = "Query parameter \"type\" must be one of image, video, audio";
 
 // ---------------------------------------------------------------------------
 // Router composition.
@@ -207,6 +220,17 @@ pub fn workflow_generation_routes(store: Arc<ComfyStore>) -> Router {
         .route(
             RESULT_SEARCH_ROUTE,
             get(handle_search_results)
+                .head(handler_not_found)
+                .fallback(handler_not_found),
+        )
+        // Global paginated result asset list (Gallery read). Registered in the
+        // same gateway-served generation group as the tag routes for the same
+        // reason: standalone gateway, workflow_router/TestServer and the
+        // services bridge all inherit it; the workflows collection worker does
+        // not serve it.
+        .route(
+            RESULTS_ROUTE,
+            get(handle_list_results)
                 .head(handler_not_found)
                 .fallback(handler_not_found),
         )
@@ -897,38 +921,136 @@ pub async fn handle_search_results(
 
     match store.search_results_by_tags(&tags).await {
         Ok(matches) => {
-            let results = matches
-                .into_iter()
-                .map(|matched| TagSearchResult {
-                    workflow_id: matched.workflow_id.clone(),
-                    generation_id: matched.generation_id.clone(),
-                    result_index: matched.result_index,
-                    title: matched.title,
-                    created_date: matched.created_date,
-                    result: TagSearchResultItem {
-                        kind: matched.result.kind,
-                        url: result_serving_path(
-                            &matched.workflow_id,
-                            &matched.generation_id,
-                            matched.result_index,
-                        ),
-                        mime_type: matched.result.mime_type,
-                        size: matched.result.size,
-                        node_id: matched.result.node_id,
-                        tags: matched.result.tags,
-                    },
-                })
-                .collect();
+            // The tag search keeps its exact wire contract; it shares the entry
+            // mapping (and canonical result-serving URL) with the result list.
+            let results = matches.into_iter().map(result_search_entry).collect();
             json_response(StatusCode::OK, json!(TagSearchResponse { results }))
         }
         Err(error) => invalid_id_response(&error).unwrap_or_else(internal_error_response),
     }
 }
 
+/// `GET /v1/comfy/results`
+///
+/// Global, paginated inventory of generated result assets across every
+/// workflow (Rust-only extension). All query parameters are optional:
+///   * `tags=a,b`: non-blank value requires ALL normalized tags on the same
+///     item (case-insensitive AND). Missing/blank/separator-only means no tag
+///     filter. Non-blank values go through the same normalization/bounds as the
+///     tag search (400 on invalid tags).
+///   * `q`: trimmed case-insensitive substring over the asset metadata fields
+///     `workflowId`, `generationId`, generation `title`, result `nodeId`, each
+///     stored result tag, and `mimeType`. Blank means no text filter.
+///   * `type=image|video|audio`: exact media-kind filter; omitted means all
+///     supported result kinds. Any other value (including blank) is 400.
+///   * `limit`: integer 1..=200 (default 100). Invalid/zero/above-max -> 400.
+///   * `offset`: non-negative integer (default 0). Invalid -> 400.
+///
+/// Each parameter uses the first-occurrence convention via [`query_parameter`].
+/// Unknown query parameters are ignored. Validation is structured 400
+/// (`{"error": message}`) before the read-only store sweep; `results` carries
+/// the shared tag-search entry DTO (canonical root-relative serving `url`,
+/// untagged items still carry `"tags": []`), `total` is the filtered count
+/// before pagination, and `limit`/`offset` echo the effective pagination.
+pub async fn handle_list_results(
+    State(store): State<Arc<ComfyStore>>,
+    request: Request,
+) -> Response {
+    // Optional tags: blank/separator-only = no tag filter, non-blank validated
+    // by the shared tag rules. Missing `tags` is also no filter.
+    let tags = match query_parameter(request.uri(), "tags") {
+        Some(raw) => match parse_optional_tags_query(&raw) {
+            Ok(tags) => tags,
+            Err(error) => return error_response(StatusCode::BAD_REQUEST, error.message()),
+        },
+        None => Vec::new(),
+    };
+
+    // Optional text filter: JS trim; blank after trim = no text filter.
+    let query = query_parameter(request.uri(), "q").and_then(|raw| {
+        let trimmed = js_trim(&raw);
+        (!trimmed.is_empty()).then(|| trimmed.to_string())
+    });
+
+    // Optional exact media kind: omitted = all; any non-enum value is 400.
+    let kind = match query_parameter(request.uri(), "type") {
+        None => None,
+        Some(raw) => match GenerationResultKind::parse_exact(&raw) {
+            Some(kind) => Some(kind),
+            None => return error_response(StatusCode::BAD_REQUEST, RESULT_LIST_TYPE_ERROR),
+        },
+    };
+
+    // Optional limit: default 100, accepted range 1..=200.
+    let limit = match query_parameter(request.uri(), "limit") {
+        None => RESULT_LIST_DEFAULT_LIMIT,
+        Some(raw) => match parse_query_usize(&raw) {
+            Some(value) if (1..=RESULT_LIST_MAX_LIMIT).contains(&value) => value,
+            _ => return error_response(StatusCode::BAD_REQUEST, RESULT_LIST_LIMIT_ERROR),
+        },
+    };
+
+    // Optional offset: default 0, any non-negative decimal integer accepted.
+    let offset = match query_parameter(request.uri(), "offset") {
+        None => 0,
+        Some(raw) => match parse_query_usize(&raw) {
+            Some(value) => value,
+            None => return error_response(StatusCode::BAD_REQUEST, RESULT_LIST_OFFSET_ERROR),
+        },
+    };
+
+    let filter = ResultItemFilter { tags, query, kind };
+    match store.list_result_items(&filter, limit, offset).await {
+        Ok(page) => {
+            let results = page.results.into_iter().map(result_search_entry).collect();
+            json_response(
+                StatusCode::OK,
+                json!(ResultListResponse {
+                    results,
+                    total: page.total,
+                    limit,
+                    offset,
+                }),
+            )
+        }
+        Err(error) => invalid_id_response(&error).unwrap_or_else(internal_error_response),
+    }
+}
+
+/// Shared projection of a store match into the result-search/result-list entry
+/// DTO (Rust-only extension).
+///
+/// Both endpoints reuse [`TagSearchResult`] / [`TagSearchResultItem`] so the
+/// wire shape of one item and its canonical root-relative serving `url` cannot
+/// drift between `/v1/comfy/results` and `/v1/comfy/results/search`.
+fn result_search_entry(matched: ResultItemMatch) -> TagSearchResult {
+    // Compute the serving path before moving the ids out of the match.
+    let url = result_serving_path(
+        &matched.workflow_id,
+        &matched.generation_id,
+        matched.result_index,
+    );
+    TagSearchResult {
+        workflow_id: matched.workflow_id,
+        generation_id: matched.generation_id,
+        result_index: matched.result_index,
+        title: matched.title,
+        created_date: matched.created_date,
+        result: TagSearchResultItem {
+            kind: matched.result.kind,
+            url,
+            mime_type: matched.result.mime_type,
+            size: matched.result.size,
+            node_id: matched.result.node_id,
+            tags: matched.result.tags,
+        },
+    }
+}
+
 /// Root-relative URL that serves one result item, encoded exactly like the
 /// result route's redirect `Location` (percent-encoded path segments, `/`
-/// separators literal). Used by the tag search so every match has a stable,
-/// servable `url` regardless of the stored url shape.
+/// separators literal). Used by the tag search and global result list so every
+/// item has a stable, servable `url` regardless of the stored url shape.
 fn result_serving_path(workflow_id: &str, generation_id: &str, index: usize) -> String {
     format!(
         "/v1/comfy/workflows/{}/generate/{}/result/{index}",
@@ -1333,6 +1455,21 @@ fn assign_string_field(field: &mut Field<String>, value: &Value) {
 // ---------------------------------------------------------------------------
 // Result index / URI helpers.
 // ---------------------------------------------------------------------------
+
+/// Strict non-negative decimal integer for the global result list's `limit` and
+/// `offset` query parameters.
+///
+/// Unlike [`parse_result_index`] (which reproduces JS `Number()` for the result
+/// path), query pagination accepts only a JS-trimmed run of ASCII digits - no
+/// signs, fractions, exponents, hex or overflow - and maps every other value to
+/// `None` so the handler answers the contract's structured 400.
+fn parse_query_usize(value: &str) -> Option<usize> {
+    let text = js_trim(value);
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    text.parse::<usize>().ok()
+}
 
 /// Parse the result index exactly like `Number(indexParam)` +
 /// `Number.isInteger(index) && index >= 0`: decimal, exponent and hex/binary/

@@ -17,8 +17,8 @@ the behavioural fixtures this port was written against.
   `meta.modifiedDate` touches; summary projection; result-asset persistence;
   legacy `data:` migration; `.log` append/read/synthesis; restart
   orphan reconciliation; per-result tags (inline in the generation json, whole-
-  set replacement under the record lock) and the global tag search
-  (`src/tags.rs` owns the normalization/validation rules).
+  set replacement under the record lock), the global tag search and the global
+  paginated result list (`src/tags.rs` owns the normalization/validation rules).
 * **Preferences** (`src/preferences.rs`): safe profile validation, fail-open
   reads, recursive `{{preference}}` resolution matching the browser resolver.
 * **Foundation types** (`src/config.rs`, `src/model.rs`, `src/time.rs`,
@@ -84,13 +84,20 @@ serves nor documents and that were not backported to it:
 
 * the workflow chat route `/v1/comfy/workflows/{id}/chat/{chatboxKey}` and its
   `ChatHistory` / `ChatMessage` / `PutChatRequest` schemas;
-* per-image result tags and the global tag search:
+* per-image result tags, the global tag search and the global result list:
   `PUT /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags`
-  (whole-set replacement, `[]` clears, terminal generations only) and
+  (whole-set replacement, `[]` clears, terminal generations only),
   `GET /v1/comfy/results/search?tags=a,b` (all workflows, AND on one item,
-  case-insensitive, image-only, deterministic order), with the
+  case-insensitive, image-only, deterministic order), and
+  `GET /v1/comfy/results` (global paginated asset list for the Gallery:
+  default all result items including untagged and non-image, optional AND tag
+  filter, case-insensitive `q` text filter, exact `type` filter, `limit`
+  default 100 max 200, `offset` default 0, `total` before pagination,
+  deterministic order matching the tag search; each item carries the shared
+  root-relative result-serving `url`), with the
   `UpdateResultTagsRequest` / `UpdateResultTagsResponse` / `TagSearchResponse`
-  / `TagSearchResult` / `TagSearchResultItem` schemas. Tags are stored inline
+  / `TagSearchResult` / `TagSearchResultItem` / `ResultListResponse` /
+  `ResultListItem` / `ResultListItemResult` schemas. Tags are stored inline
   as `result[i].tags` in the generation json (a legacy record without tags
   reads as untagged; nothing is migrated). `src/tags.rs` owns the rules:
   trim, drop empty-after-trim, dedupe case-insensitively keeping the first
@@ -247,15 +254,41 @@ locked tests, release build). The release executable lands at
     workflow timestamps; only `store::generation::create_generation` calls
     `time::generation_timestamp_id`. Collision suffixing still applies, now
     reachable within a day rather than within a second.
+21. **Global result list is a read-only projection of generation records.**
+    `GET /v1/comfy/results` is the Gallery's global paginated inventory. Items
+    are identified by the existing `(workflowId, generationId, resultIndex)`
+    tuple; there is no second asset store. The read uses the same tolerant,
+    read-only sweep as `GET /v1/comfy/results/search` (missing/corrupt records
+    skipped, missing database empty, NO reconciliation, asset migration or any
+    write) and the same ordering (`createdDate` descending, then `workflowId`,
+    `generationId`, `resultIndex` ascending). Default listing includes every
+    result item across every workflow regardless of tags or media kind. Query
+    semantics: `tags` is optional (missing/blank/separator-only = no tag
+    filter; non-blank = normalized case-insensitive AND on the same item across
+    all media kinds); `q` is trimmed and blank = no text filter, matching
+    case-insensitive substrings independently against `workflowId`,
+    `generationId`, generation `title`, result `nodeId`, each stored result
+    tag, and `mimeType`; `type` is optional exact `image`/`video`/`audio`
+    (omitted = all; anything else = structured 400); `limit` defaults to 100
+    and accepts 1..=200; `offset` defaults to 0 and accepts non-negative
+    integers (invalid/zero-limit/over-max = structured 400). `total` counts
+    filtered matches before pagination; `limit`/`offset` echo the effective
+    page. Each entry reuses the tag-search DTO (`TagSearchResult` /
+    `TagSearchResultItem`) and its canonical root-relative result-serving
+    `url`; an untagged item emits `"tags": []`. The existing
+    `/v1/comfy/results/search` contract is unchanged: required non-blank
+    `tags`, image-only results, non-empty tag sets.
 
 ## HTTP mapping notes for the transport wave
 
 See `StoreError`'s doc comment: create validation → 400, invalid ids → 400,
 missing get/list rows → 404/empty, workflow PATCH failures → 500 (the origin's
 catch-all), generation PATCH on a missing/corrupt record → 404, log get on a
-missing generation → 404. The Rust-only tag routes add: invalid index/body/tag
-→ 400, unknown generation or out-of-range index → 404, non-terminal tag
-mutation → 409, missing/blank/invalid search query → 400.
+missing generation → 404. The Rust-only tag/result routes add: invalid
+index/body/tag → 400, unknown generation or out-of-range index → 404,
+non-terminal tag mutation → 409, missing/blank/invalid tag-search query → 400,
+and invalid result-list `type`/`limit`/`offset` or non-blank invalid `tags` →
+structured 400 (blank/missing list query values mean no filter).
 
 ## Browser access: HTTPS and mixed content
 

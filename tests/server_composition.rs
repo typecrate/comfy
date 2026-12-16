@@ -766,3 +766,132 @@ async fn tag_routes_are_served_by_the_gateway_listener() {
 
     server.stop().await;
 }
+
+/// The global result list route in the PRODUCTION composition: the gateway
+/// (9000) serves `/v1/comfy/results` locally (exact route, no 307), returns
+/// every item including untagged/non-image with the exact page envelope and
+/// root-relative serving URL, supports optional filtering, and the workflows
+/// collection worker (9350) does not own it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn result_list_route_is_served_by_the_gateway_listener() {
+    let server = RunningServer::start("result-list-wiring").await;
+    let client = no_redirect_client();
+    let gateway = |path: String| server.url(server.gateway, &path);
+
+    // Seed one completed generation under the runtime's shared data root: an
+    // untagged image plus a tagged video (both must appear in the default list).
+    let workflow_dir = server
+        .store()
+        .data_root()
+        .join("comfy-workflows")
+        .join(WORKFLOW_ID);
+    std::fs::create_dir_all(workflow_dir.join("generation")).unwrap();
+    std::fs::write(
+        workflow_dir.join("workflow.json"),
+        serde_json::to_vec_pretty(&document()).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        workflow_dir.join("meta.json"),
+        serde_json::to_vec_pretty(&workflow_meta(
+            "Result list wiring",
+            "result list",
+            WORKFLOW_ID,
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let generation = json!({
+        "id": "06123456",
+        "status": "completed",
+        "createdDate": fixed_iso(),
+        "completedDate": fixed_iso(),
+        "generatedTime": "0.1s",
+        "error": null,
+        "prompt": document(),
+        "result": [
+            {"type":"image","url":"file:0.png","mimeType":"image/png","size":3,"nodeId":"1"},
+            {"type":"video","url":"file:1.mp4","mimeType":"video/mp4","size":4,"nodeId":"2","tags":["Portrait"]}
+        ]
+    });
+    std::fs::write(
+        workflow_dir.join("generation/06123456.json"),
+        serde_json::to_vec_pretty(&generation).unwrap(),
+    )
+    .unwrap();
+
+    // Unfiltered: gateway answers 200 locally (no Location) with exact body.
+    let list = client
+        .get(gateway("/v1/comfy/results".to_string()))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(list.status().as_u16(), 200);
+    assert!(list.headers().get("location").is_none());
+    assert_eq!(
+        list.json::<Value>().await.unwrap(),
+        json!({
+            "results": [
+                {
+                    "workflowId": WORKFLOW_ID,
+                    "generationId": "06123456",
+                    "resultIndex": 0,
+                    "createdDate": fixed_iso(),
+                    "result": {
+                        "type": "image",
+                        "url": format!("/v1/comfy/workflows/{WORKFLOW_ID}/generate/06123456/result/0"),
+                        "mimeType": "image/png",
+                        "size": 3,
+                        "nodeId": "1",
+                        "tags": []
+                    }
+                },
+                {
+                    "workflowId": WORKFLOW_ID,
+                    "generationId": "06123456",
+                    "resultIndex": 1,
+                    "createdDate": fixed_iso(),
+                    "result": {
+                        "type": "video",
+                        "url": format!("/v1/comfy/workflows/{WORKFLOW_ID}/generate/06123456/result/1"),
+                        "mimeType": "video/mp4",
+                        "size": 4,
+                        "nodeId": "2",
+                        "tags": ["Portrait"]
+                    }
+                }
+            ],
+            "total": 2,
+            "limit": 100,
+            "offset": 0
+        })
+    );
+
+    // Optional tag filter through the gateway: matches the tagged VIDEO.
+    let filtered = client
+        .get(gateway("/v1/comfy/results?tags=portrait".to_string()))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(filtered.status().as_u16(), 200);
+    let filtered = filtered.json::<Value>().await.unwrap();
+    assert_eq!(filtered["total"], json!(1));
+    assert_eq!(filtered["limit"], json!(100));
+    assert_eq!(filtered["offset"], json!(0));
+    assert_eq!(
+        filtered["results"][0]["result"]["url"],
+        json!(format!(
+            "/v1/comfy/workflows/{WORKFLOW_ID}/generate/06123456/result/1"
+        ))
+    );
+
+    // The collection worker only owns GET/POST /v1/comfy/workflows.
+    let worker = client
+        .get(server.url(server.workflows, "/v1/comfy/results"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(worker.status().as_u16(), 404);
+
+    server.stop().await;
+}

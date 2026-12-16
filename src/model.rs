@@ -516,6 +516,18 @@ impl GenerationResultKind {
             _ => Self::Image,
         }
     }
+
+    /// Strict parser for the `type=` query of the global result list
+    /// (`GET /v1/comfy/results`): exact lowercase `image`, `video` or `audio`;
+    /// every other value is `None` (mapped to the contract's structured 400).
+    pub fn parse_exact(value: &str) -> Option<Self> {
+        match value {
+            "image" => Some(Self::Image),
+            "video" => Some(Self::Video),
+            "audio" => Some(Self::Audio),
+            _ => None,
+        }
+    }
 }
 
 /// A single generation result (`GenerationResultItem`).
@@ -679,7 +691,13 @@ pub struct UpdateResultTagsResponse {
     pub tags: Vec<String>,
 }
 
-/// One item in a [`TagSearchResponse`] (Rust-only extension).
+/// One item in a [`TagSearchResponse`] or [`ResultListResponse`] (Rust-only
+/// extension).
+///
+/// The two endpoints share this exact entry shape (and serialization) so the
+/// global result list does not duplicate the tag-search DTO; the tag search
+/// keeps its image-only, non-empty-tags contract while the result list may
+/// carry any media kind and an empty `tags` array for untagged items.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TagSearchResult {
@@ -705,11 +723,13 @@ pub struct TagSearchResult {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TagSearchResultItem {
-    /// Media kind (always `image`: the search is image-only).
+    /// Media kind (always `image` for the tag search; any supported result kind
+    /// when reused by the global result list).
     #[serde(rename = "type")]
     pub kind: GenerationResultKind,
     /// Root-relative serving path (`/v1/comfy/workflows/{id}/generate/
-    /// {generate_id}/result/{index}`), usable directly as an `<img src>`.
+    /// {generate_id}/result/{index}`), usable directly as an `<img src>` or
+    /// media source.
     pub url: String,
     /// MIME type.
     pub mime_type: String,
@@ -717,7 +737,8 @@ pub struct TagSearchResultItem {
     pub size: u64,
     /// Id of the workflow node that produced the result.
     pub node_id: String,
-    /// Stored tags on the matched item (always non-empty for a match).
+    /// Stored tags on the matched item (always non-empty for the tag search;
+    /// may be empty for an untagged item in the global result list).
     pub tags: Vec<String>,
 }
 
@@ -727,6 +748,26 @@ pub struct TagSearchResultItem {
 pub struct TagSearchResponse {
     /// Matching result items across every workflow, newest generation first.
     pub results: Vec<TagSearchResult>,
+}
+
+/// `GET /v1/comfy/results` success body (Rust-only extension).
+///
+/// Global, paginated inventory of generated result assets across every
+/// workflow. Reuses [`TagSearchResult`] for each entry so the wire shape of one
+/// result item stays identical to the tag search (including the canonical
+/// root-relative serving `url`). `total` is the number of filtered matches
+/// BEFORE pagination; `results` is the requested page.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResultListResponse {
+    /// The requested page of matching result items, newest generation first.
+    pub results: Vec<TagSearchResult>,
+    /// Number of filtered matches across every workflow before pagination.
+    pub total: usize,
+    /// Effective page size (`limit`, default 100, max 200).
+    pub limit: usize,
+    /// Effective zero-based offset into the filtered result set.
+    pub offset: usize,
 }
 
 /// A generation snapshot (`GenerationEntry`).

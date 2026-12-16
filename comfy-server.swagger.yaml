@@ -30,8 +30,10 @@
 #   /v1/comfy/workflows/{id}/chat/{chatboxKey} (src/chat_http.rs, src/store/chat.rs),
 #   per-image result tags
 #   (PUT /v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}/tags,
-#   src/tags.rs, src/store/generation.rs) and the global tag search
-#   (GET /v1/comfy/results/search, src/workflow_http.rs). The generation
+#   src/tags.rs, src/store/generation.rs), the global tag search
+#   (GET /v1/comfy/results/search, src/workflow_http.rs), and the global
+#   paginated result list for the Gallery (GET /v1/comfy/results,
+#   src/workflow_http.rs). The generation
 #   fallback id also uses a short LOCAL DDHHMMSS stamp instead of the origin's
 #   YYYYMMDD-HHMMSS; workflow ids are unchanged.
 # ---------------------------------------------------------------------------
@@ -101,11 +103,17 @@ info:
     duplicates removed (first spelling kept), capped at 16 unique tags of 64
     Unicode scalar characters, and must not contain control characters or
     COMMAS - the comma is the search/UI separator, so a stored comma could never
-    be searched. `GET /v1/comfy/results/search?tags=a,b` is the global consumer:
-    it searches EVERY workflow for image result items that carry ALL requested
-    tags (one item must hold every tag; case-insensitive), newest generation
-    first, and carries a root-relative result URL. This is a Rust-only addition
-    - the TypeScript origin had no tagging system.
+    be searched. `GET /v1/comfy/results/search?tags=a,b` is the global tag
+    consumer: it searches EVERY workflow for image result items that carry ALL
+    requested tags (one item must hold every tag; case-insensitive), newest
+    generation first, and carries a root-relative result URL. `GET
+    /v1/comfy/results` is the global Gallery inventory: every result item across
+    every workflow (tagged or untagged, all supported media kinds), paginated
+    (`limit` default 100 max 200, `offset` default 0) with optional AND tag,
+    case-insensitive text (`q`) and exact media-kind (`type`) filters; `total`
+    is the filtered count before pagination. Both carry the same root-relative
+    result-serving URL on each item. These are Rust-only additions - the
+    TypeScript origin had no tagging system or global result list.
 
     ERROR SHAPE. Every JSON error is `{ "error": string }`. Validation errors
     may add `available_gpus` (unknown/missing GPU), `allowed_placements`
@@ -128,8 +136,8 @@ tags:
       progress polled by clients, and the .log debugging trail.
   - name: Tags
     description: >-
-      Per-image tags on generation results and the global tag search across
-      every workflow. Rust-only extension.
+      Per-image tags on generation results, the global tag search, and the
+      global paginated result list across every workflow. Rust-only extension.
   - name: Cloud
     description: >-
       Cloud pod management — spawn pods (each gets one persistent server-held
@@ -1008,6 +1016,107 @@ paths:
           description: >-
             The generation is not terminal (`pending`/`processing`); tags can
             only be edited after the run finishes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/comfy/results:
+    get:
+      operationId: listResults
+      summary: List generated result assets across every workflow
+      description: >-
+        Global, paginated inventory of generated result assets across EVERY
+        workflow (Rust-only Gallery extension). Includes every stored result item
+        by default: tagged and untagged, all supported media kinds
+        (`image`/`video`/`audio`), on terminal and non-terminal generations. The
+        list is derived from the existing generation records
+        (`workflowId`/`generationId`/`resultIndex` identify an item); there are
+        no standalone asset records.
+
+        ORDER: `createdDate` descending, then `workflowId`, `generationId` and
+        `resultIndex` ascending, matching `GET /v1/comfy/results/search`.
+
+        The read is a tolerant, read-only sweep exactly like the tag search:
+        corrupt/missing records are skipped and neither reconciliation nor asset
+        migration writes anything. A missing database is an empty page.
+
+        Each item's `result.url` is ALWAYS the root-relative result-serving path
+        (`/v1/comfy/workflows/{id}/generate/{generate_id}/result/{index}`), usable
+        directly as a media source; it never exposes a stored `file:`/`data:`/
+        remote value. `total` is the number of filtered matches BEFORE
+        pagination; `results` is the requested page and `limit`/`offset` echo the
+        effective pagination.
+      tags: [Tags]
+      parameters:
+        - name: tags
+          in: query
+          required: false
+          description: >-
+            Optional comma-separated tags; a result item must carry ALL of them
+            on the SAME item (case-insensitive AND). Missing, blank,
+            whitespace-only or separator-only means no tag filtering. Non-blank
+            values follow the same normalization/bounds as the tag search and
+            mutation routes (at most 16 tags of at most 64 characters, no
+            control characters) and answer 400 when invalid.
+          schema:
+            type: string
+            example: portrait,night
+        - name: q
+          in: query
+          required: false
+          description: >-
+            Optional case-insensitive substring text filter, trimmed first;
+            blank means no text filter. Implemented fields: `workflowId`,
+            `generationId`, generation `title`, result `nodeId`, each stored
+            result tag, and `mimeType`. Each field is tested independently (a
+            match cannot span two fields).
+          schema:
+            type: string
+            example: portrait
+        - name: type
+          in: query
+          required: false
+          description: >-
+            Optional exact media-kind filter. Omitted means all supported result
+            kinds. Any value outside `image`, `video`, `audio` (including blank
+            or different casing) answers 400.
+          schema:
+            type: string
+            enum: [image, video, audio]
+        - name: limit
+          in: query
+          required: false
+          description: >-
+            Page size. Default 100, minimum 1, maximum 200. Invalid, zero,
+            negative, fractional or above-max values answer 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+        - name: offset
+          in: query
+          required: false
+          description: >-
+            Zero-based offset into the filtered result set. Default 0. Invalid
+            or negative values answer 400; an offset past `total` yields an
+            empty `results` array with the real `total`.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: One page of matching result items plus the pre-pagination total.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultListResponse'
+        '400':
+          description: >-
+            Invalid `tags` (too many, too long, control characters), an invalid
+            `type`, or an invalid/out-of-range `limit`/`offset`.
           content:
             application/json:
               schema:
@@ -2398,6 +2507,98 @@ components:
             type: string
             maxLength: 64
           example: ['portrait', 'night']
+
+    ResultListResponse:
+      type: object
+      description: >-
+        Global, paginated result-asset inventory across every workflow
+        (`GET /v1/comfy/results`). `results` is the requested page sorted by
+        `createdDate` descending then `workflowId`, `generationId` and
+        `resultIndex` ascending; `total` is the filtered match count before
+        pagination; `limit`/`offset` echo the effective pagination.
+      required: [results, total, limit, offset]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultListItem'
+        total:
+          type: integer
+          description: Number of filtered matches across every workflow before pagination.
+          minimum: 0
+        limit:
+          type: integer
+          description: Effective page size (default 100, max 200).
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          description: Effective zero-based offset into the filtered result set.
+          minimum: 0
+
+    ResultListItem:
+      type: object
+      description: >-
+        One result asset in the global result list. Same wire shape as
+        `TagSearchResult` (shared DTO), but any supported media kind may appear
+        and `result.tags` may be empty for an untagged item.
+      required: [workflowId, generationId, resultIndex, createdDate, result]
+      properties:
+        workflowId:
+          type: string
+          description: Workflow folder id owning the generation.
+        generationId:
+          type: string
+          description: Generation record id.
+        resultIndex:
+          type: integer
+          description: Zero-based position of the item in the generation's `result`.
+        title:
+          type: string
+          description: >-
+            Display title of the generation; omitted when unset (same rule as
+            `GenerationSummary.title`).
+        createdDate:
+          type: string
+          format: date-time
+          description: The generation's creation timestamp (ordering key).
+        result:
+          $ref: '#/components/schemas/ResultListItemResult'
+
+    ResultListItemResult:
+      type: object
+      description: >-
+        The result item's typed fields. `url` is ALWAYS the root-relative
+        result-serving path (`/v1/comfy/workflows/{id}/generate/
+        {generate_id}/result/{index}`), never the stored `file:`/`data:`/remote
+        value: usable directly as an `<img>`, `<video>` or `<audio>` source
+        without exposing an internal filesystem path or a heavy inline payload.
+      required: [type, url, mimeType, size, nodeId, tags]
+      properties:
+        type:
+          type: string
+          enum: [image, video, audio]
+          description: Media kind of the result item.
+        url:
+          type: string
+          example: /v1/comfy/workflows/20260806-123456/generate/06123456/result/0
+        mimeType:
+          type: string
+          example: image/png
+        size:
+          type: integer
+          description: Size in bytes.
+        nodeId:
+          type: string
+          description: The workflow node that produced this result.
+        tags:
+          type: array
+          description: Stored tags on the item; empty array for an untagged item.
+          maxItems: 16
+          items:
+            type: string
+            maxLength: 64
+          example: ['Portrait']
 
     GenerationLogResponse:
       type: object

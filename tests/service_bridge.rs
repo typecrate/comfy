@@ -120,5 +120,19 @@ async fn host_catch_all_params_do_not_break_listener_path_extractors() {
         r#"{"results":[]}"#
     );
 
+    // The global result list is likewise a ROOT-level `/v1/comfy/results`
+    // route forwarded through the bridge's catch-all; an empty database answers
+    // the exact default page envelope.
+    let list = client
+        .get(format!("http://{address}/v1/comfy/results"))
+        .send()
+        .await
+        .expect("the result list request round-trips");
+    assert_eq!(list.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        list.text().await.expect("the body is readable"),
+        r#"{"results":[],"total":0,"limit":100,"offset":0}"#
+    );
+
     server.abort();
 }
